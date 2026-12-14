@@ -40,7 +40,6 @@
       color: var(--text);
     }
 
-    /* VERROUILLAGE STRICT DANS LA ZONE VISIBLE DE LA TABLETTE */
     #app {
       position: fixed;
       inset: 0;
@@ -632,6 +631,7 @@
   const MAX_EPISODE_PAGES = 10;
   const EPISODES_PER_PAGE = 3;
   const MAX_EPISODES = MAX_EPISODE_PAGES * EPISODES_PER_PAGE;
+  const CACHE_TTL_MS = 2 * 60 * 60 * 1000; // Actualisation automatique toutes les 2 heures
 
   const DEFAULT_CONFIG = {
     assistanceUrl: "intent://#Intent;package=com.carriez.flutter_hbb;end",
@@ -661,6 +661,7 @@
   const audio = document.getElementById('audio-player');
   let currentMedia = null;
   let isLoading = false;
+  const inflightFetches = {};
 
   // 1. CHARGEMENT DE CONFIG.JSON
   async function loadConfig() {
@@ -674,7 +675,41 @@
     }
   }
 
-  // 2. HORLOGE
+  // 2. CACHE LOCAL DES PODCASTS
+  function getCachedPodcast(rssUrl) {
+    try {
+      const raw = localStorage.getItem('rss_cache_' + rssUrl);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveCachedPodcast(rssUrl, episodes) {
+    try {
+      localStorage.setItem('rss_cache_' + rssUrl, JSON.stringify({
+        ts: Date.now(),
+        episodes: episodes
+      }));
+    } catch (e) {}
+  }
+
+  function preloadAllPodcasts() {
+    if (!config.podcasts) return;
+    config.podcasts.forEach((pod, idx) => {
+      const cached = getCachedPodcast(pod.rss);
+      const isFresh = cached && (Date.now() - cached.ts < CACHE_TTL_MS);
+      if (!isFresh) {
+        // Décale légèrement chaque préchargement pour ne pas saturer le Wi-Fi
+        setTimeout(() => {
+          fetchRssEpisodes(pod.rss).catch(() => {});
+        }, idx * 800);
+      }
+    });
+  }
+
+  // 3. HORLOGE
   function updateClock() {
     const now = new Date();
     document.getElementById('clock-time').textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -683,7 +718,7 @@
   setInterval(updateClock, 10000);
   updateClock();
 
-  // 3. NAVIGATION
+  // 4. NAVIGATION
   function showView(viewName, title, backLabel) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById('view-' + viewName).classList.add('active');
@@ -708,7 +743,7 @@
     }
   }
 
-  // 4. RADIOS (6 par page)
+  // 5. RADIOS (6 par page)
   function openRadios() {
     radioPage = 0;
     renderRadios();
@@ -764,7 +799,7 @@
     renderRadios();
   }
 
-  // 5. PODCASTS (4 par page)
+  // 6. PODCASTS (4 par page)
   function openPodcasts() {
     podcastPage = 0;
     renderPodcasts();
@@ -801,13 +836,32 @@
     renderPodcasts();
   }
 
-  // 6. ÉPISODES D'UN PODCAST (3 par page, jusqu'à 10 pages + durée + coche déjà écouté)
+  // 7. ÉPISODES D'UN PODCAST (affichage instantané via cache + mise à jour rapide)
   async function openEpisodes(podcast) {
     currentPodcast = podcast;
     episodePage = 0;
-    currentEpisodes = [];
     showView('episodes', podcast.nom, '⬅️ PODCASTS');
 
+    const cached = getCachedPodcast(podcast.rss);
+    if (cached && cached.episodes && cached.episodes.length > 0) {
+      // Affichage immédiat depuis la mémoire de la tablette
+      currentEpisodes = cached.episodes;
+      renderEpisodes();
+
+      // Si le cache a plus de 2 heures, on rafraîchit discrètement en arrière-plan
+      if (Date.now() - cached.ts >= CACHE_TTL_MS) {
+        fetchRssEpisodes(podcast.rss).then(fresh => {
+          if (fresh.length > 0 && currentPodcast && currentPodcast.rss === podcast.rss) {
+            currentEpisodes = fresh;
+            renderEpisodes();
+          }
+        }).catch(() => {});
+      }
+      return;
+    }
+
+    // Premier chargement (aucun cache encore)
+    currentEpisodes = [];
     const container = document.getElementById('episodes-container');
     container.innerHTML = '<div class="status-msg">⏳ Chargement des épisodes...</div>';
     document.getElementById('ep-page-info').textContent = '...';
@@ -815,13 +869,16 @@
     document.getElementById('ep-next').disabled = true;
 
     try {
-      currentEpisodes = await fetchRssEpisodes(podcast.rss);
+      const episodes = await fetchRssEpisodes(podcast.rss);
+      if (currentPodcast && currentPodcast.rss !== podcast.rss) return;
+      currentEpisodes = episodes;
       if (currentEpisodes.length === 0) {
         container.innerHTML = '<div class="status-msg">Aucun épisode trouvé pour le moment.</div>';
       } else {
         renderEpisodes();
       }
     } catch (err) {
+      if (currentPodcast && currentPodcast.rss !== podcast.rss) return;
       container.innerHTML = '<div class="status-msg">Impossible de charger les épisodes.<br>Vérifiez la connexion Wi-Fi.</div>';
     }
   }
@@ -841,40 +898,63 @@
     }).filter(ep => ep.url);
   }
 
-  async function fetchRssEpisodes(rssUrl) {
-    const proxies = [
-      'https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl),
-      'https://corsproxy.io/?' + encodeURIComponent(rssUrl)
-    ];
+  function fetchWithTimeout(url, ms = 9000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+  }
 
-    for (const proxyUrl of proxies) {
+  function fetchRssEpisodes(rssUrl) {
+    // Évite de lancer 2 fois le même téléchargement en parallèle
+    if (inflightFetches[rssUrl]) return inflightFetches[rssUrl];
+
+    const task = (async () => {
+      const proxies = [
+        'https://corsproxy.io/?' + encodeURIComponent(rssUrl),
+        'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(rssUrl),
+        'https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl)
+      ];
+
+      // Course entre les 3 relais : le plus rapide gagne immédiatement
       try {
-        const res = await fetch(proxyUrl);
-        if (res.ok) {
+        const episodes = await Promise.any(proxies.map(async (proxyUrl) => {
+          const res = await fetchWithTimeout(proxyUrl, 9000);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
           const xmlText = await res.text();
-          const episodes = parseXmlEpisodes(xmlText);
-          if (episodes.length > 0) return episodes;
-        }
+          const parsed = parseXmlEpisodes(xmlText);
+          if (parsed.length === 0) throw new Error('Vide');
+          return parsed;
+        }));
+        saveCachedPodcast(rssUrl, episodes);
+        return episodes;
       } catch (e) {}
-    }
 
-    const resFallback = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl));
-    if (resFallback.ok) {
-      const data = await resFallback.json();
-      if (data.status === 'ok' && data.items && data.items.length > 0) {
-        return data.items
-          .filter(item => item.enclosure && item.enclosure.link)
-          .slice(0, MAX_EPISODES)
-          .map(item => ({
-            title: item.title,
-            date: formatDate(item.pubDate),
-            duration: formatDuration(item.enclosure.duration),
-            url: item.enclosure.link
-          }));
+      // Secours : rss2json
+      const resFallback = await fetchWithTimeout('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl), 9000);
+      if (resFallback.ok) {
+        const data = await resFallback.json();
+        if (data.status === 'ok' && data.items && data.items.length > 0) {
+          const episodes = data.items
+            .filter(item => item.enclosure && item.enclosure.link)
+            .slice(0, MAX_EPISODES)
+            .map(item => ({
+              title: item.title,
+              date: formatDate(item.pubDate),
+              duration: formatDuration(item.enclosure.duration),
+              url: item.enclosure.link
+            }));
+          if (episodes.length > 0) saveCachedPodcast(rssUrl, episodes);
+          return episodes;
+        }
       }
-    }
 
-    return [];
+      return [];
+    })().finally(() => {
+      delete inflightFetches[rssUrl];
+    });
+
+    inflightFetches[rssUrl] = task;
+    return task;
   }
 
   function formatDuration(raw) {
@@ -984,7 +1064,7 @@
     renderEpisodes();
   }
 
-  // 7. LECTEUR AUDIO
+  // 8. LECTEUR AUDIO
   function playMedia(media) {
     const isSame = currentMedia && currentMedia.url === media.url;
     currentMedia = media;
@@ -1002,7 +1082,6 @@
     }
 
     audio.play().catch(err => {
-      // Ignore l'erreur si l'utilisateur a simplement changé de radio/épisode vite
       if (err && err.name === 'AbortError') return;
       isLoading = false;
       updatePlayerUI();
@@ -1143,7 +1222,7 @@
     updatePlayerUI();
   });
 
-  // 8. ASSISTANCE & VEILLE
+  // 9. ASSISTANCE & VEILLE
   function openHelp() {
     showView('help', '🆘 Assistance', '⬅️ ACCUEIL');
   }
@@ -1159,8 +1238,10 @@
     document.getElementById('sleep-overlay').classList.remove('active');
   }
 
-  // Démarrage
-  loadConfig();
+  // Démarrage : charge la config puis précharge discrètement les podcasts
+  loadConfig().then(() => {
+    setTimeout(preloadAllPodcasts, 1500);
+  });
 </script>
 </body>
 </html>
