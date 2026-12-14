@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ma Radio & Podcasts</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --text: #1a202c;
+      --muted: #4a5568;
+      --border: #cbd5e0;
+      --primary: #1d4ed8;
+      --green: #15803d;
+      --orange: #c2410c;
+      --red: #b91c1c;
+      --active-bg: #dcfce7;
+      --active-border: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden; /* Aucun défilement possible */
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* BARRE SUPÉRIEURE */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 3px solid var(--border);
+      min-height: 82px;
+      gap: 16px;
+    }
+
+    .btn-nav {
+      font-size: 1.35rem;
+      font-weight: 700;
+      padding: 14px 24px;
+      border-radius: 14px;
+      border: 3px solid var(--text);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-nav:active { background: #e2e8f0; transform: scale(0.98); }
+
+    .header-title {
+      font-size: 1.8rem;
+      font-weight: 800;
+      text-align: center;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-sleep {
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 2px solid var(--muted);
+      background: #edf2f7;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-sleep:active { background: #cbd5e0; }
+
+    /* CONTENU PRINCIPAL */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 24px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+    .view.active { display: flex; }
+
+    /* ACCUEIL */
+    .clock-box {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .clock-time {
+      font-size: 3.4rem;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--text);
+    }
+    .clock-date {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: capitalize;
+    }
+
+    .home-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      min-height: 0;
+    }
+
+    .home-card {
+      border-radius: 24px;
+      border: 4px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      cursor: pointer;
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.12);
+      padding: 20px;
+      text-align: center;
+    }
+    .home-card:active { transform: scale(0.97); }
+    .home-card .icon { font-size: 4.5rem; line-height: 1; }
+    .home-card .label { font-size: 2.1rem; font-weight: 800; }
+
+    .card-radio { background: var(--primary); }
+    .card-podcast { background: var(--green); }
+    .card-help { background: var(--orange); }
+
+    /* GRILLE 2x2 (RADIOS & PODCASTS) */
+    .grid-2x2 {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .tile {
+      background: var(--surface);
+      border: 4px solid var(--border);
+      border-left-width: 16px;
+      border-radius: 20px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+      text-align: left;
+    }
+    .tile:active { transform: scale(0.98); background: #f1f5f9; }
+    .tile.playing {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+    }
+    .tile-title {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .tile-sub {
+      font-size: 1.25rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .badge-playing {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      background: var(--active-border);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 99px;
+    }
+
+    /* LISTE D'ÉPISODES (3 par page, sans scroll) */
+    .episodes-list {
+      flex: 1;
+      display: grid;
+      grid-template-rows: repeat(3, 1fr);
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .episode-card {
+      background: var(--surface);
+      border: 3px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      cursor: pointer;
+    }
+    .episode-card:active { background: #f1f5f9; }
+    .episode-card.playing {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+    }
+    .ep-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .ep-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ep-meta {
+      font-size: 1.15rem;
+      color: var(--muted);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .ep-action {
+      font-size: 1.35rem;
+      font-weight: 800;
+      padding: 14px 22px;
+      border-radius: 14px;
+      background: var(--green);
+      color: #fff;
+      white-space: nowrap;
+    }
+    .episode-card.playing .ep-action {
+      background: var(--red);
+    }
+
+    /* PAGINATION (ZÉRO SCROLL) */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      gap: 16px;
+    }
+    .btn-page {
+      font-size: 1.4rem;
+      font-weight: 800;
+      padding: 16px 28px;
+      border-radius: 16px;
+      border: 3px solid var(--primary);
+      background: var(--surface);
+      color: var(--primary);
+      cursor: pointer;
+      min-width: 240px;
+    }
+    .btn-page:active:not(:disabled) { background: #dbeafe; }
+    .btn-page:disabled {
+      opacity: 0.35;
+      border-color: var(--border);
+      color: var(--muted);
+      cursor: default;
+    }
+    .page-indicator {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    /* ASSISTANCE */
+    .help-box {
+      flex: 1;
+      background: var(--surface);
+      border: 4px solid var(--border);
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 30px;
+      gap: 24px;
+    }
+    .help-text {
+      font-size: 1.8rem;
+      font-weight: 700;
+      max-width: 720px;
+      line-height: 1.4;
+    }
+    .btn-help-launch {
+      font-size: 1.9rem;
+      font-weight: 800;
+      padding: 24px 48px;
+      border-radius: 20px;
+      border: none;
+      background: var(--green);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.15);
+    }
+    .btn-help-launch:active { transform: scale(0.97); }
+
+    /* BARRE LECTEUR FIXE EN BAS */
+    footer {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 98px;
+      border-top: 4px solid #0f172a;
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-play-stop {
+      font-size: 1.45rem;
+      font-weight: 800;
+      padding: 16px 26px;
+      border-radius: 16px;
+      border: none;
+      background: #22c55e;
+      color: #052e16;
+      cursor: pointer;
+      min-width: 175px;
+    }
+    .btn-play-stop.is-playing {
+      background: #ef4444;
+      color: #ffffff;
+    }
+    .btn-play-stop:disabled {
+      background: #475569;
+      color: #cbd5e1;
+    }
+
+    .btn-seek {
+      font-size: 1.25rem;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 2px solid #94a3b8;
+      background: #334155;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .btn-seek:active { background: #475569; }
+    .hidden { display: none !important; }
+
+    .player-info {
+      flex: 1;
+      min-width: 0;
+      padding: 0 8px;
+    }
+    .now-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .now-sub {
+      font-size: 1.1rem;
+      color: #cbd5e1;
+      margin-top: 3px;
+    }
+
+    .vol-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-vol {
+      font-size: 1.5rem;
+      font-weight: 800;
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      border: 2px solid #94a3b8;
+      background: #334155;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .btn-vol:active { background: #475569; }
+    .vol-label {
+      font-size: 1.2rem;
+      font-weight: 700;
+      min-width: 58px;
+      text-align: center;
+    }
+
+    /* ÉCRAN DE VEILLE NOIR */
+    #sleep-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #333333;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+    #sleep-overlay.active { display: flex; }
+
+    .status-msg {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <!-- BARRE DU HAUT -->
+  <header>
+    <button id="btn-back" class="btn-nav hidden" onclick="goBack()">⬅️ ACCUEIL</button>
+    <div id="header-title" class="header-title">Bonjour</div>
+    <button class="btn-sleep" onclick="enterSleep()">🌙 Veille écran</button>
+  </header>
+
+  <!-- CONTENU -->
+  <main>
+    <!-- 1. ACCUEIL -->
+    <section id="view-home" class="view active">
+      <div class="clock-box">
+        <div id="clock-time" class="clock-time">--:--</div>
+        <div id="clock-date" class="clock-date">Chargement...</div>
+      </div>
+      <div class="home-grid">
+        <button class="home-card card-radio" onclick="openRadios()">
+          <span class="icon">📻</span>
+          <span class="label">RADIOS</span>
+        </button>
+        <button class="home-card card-podcast" onclick="openPodcasts()">
+          <span class="icon">🎙️</span>
+          <span class="label">PODCASTS</span>
+        </button>
+        <button class="home-card card-help" onclick="openHelp()">
+          <span class="icon">🆘</span>
+          <span class="label">ASSISTANCE</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. RADIOS -->
+    <section id="view-radios" class="view">
+      <div id="radios-grid" class="grid-2x2"></div>
+      <div class="pagination">
+        <button id="radios-prev" class="btn-page" onclick="changeRadioPage(-1)">⬅️ Page précédente</button>
+        <div id="radios-page-info" class="page-indicator">Page 1 / 1</div>
+        <button id="radios-next" class="btn-page" onclick="changeRadioPage(1)">Page suivante ➡️</button>
+      </div>
+    </section>
+
+    <!-- 3. PODCASTS (ÉMISSIONS) -->
+    <section id="view-podcasts" class="view">
+      <div id="podcasts-grid" class="grid-2x2"></div>
+      <div class="pagination">
+        <button id="podcasts-prev" class="btn-page" onclick="changePodcastPage(-1)">⬅️ Page précédente</button>
+        <div id="podcasts-page-info" class="page-indicator">Page 1 / 1</div>
+        <button id="podcasts-next" class="btn-page" onclick="changePodcastPage(1)">Page suivante ➡️</button>
+      </div>
+    </section>
+
+    <!-- 4. ÉPISODES D'UN PODCAST -->
+    <section id="view-episodes" class="view">
+      <div id="episodes-container" class="episodes-list"></div>
+      <div class="pagination">
+        <button id="ep-prev" class="btn-page" onclick="changeEpisodePage(-1)">⬅️ Page précédente</button>
+        <div id="ep-page-info" class="page-indicator">Page 1 / 1</div>
+        <button id="ep-next" class="btn-page" onclick="changeEpisodePage(1)">Page suivante ➡️</button>
+      </div>
+    </section>
+
+    <!-- 5. ASSISTANCE -->
+    <section id="view-help" class="view">
+      <div class="help-box">
+        <div class="help-text">
+          Besoin d'un coup de main ?<br>
+          Appuyez sur le gros bouton vert ci-dessous pour ouvrir l'outil d'assistance à distance.
+        </div>
+        <button class="btn-help-launch" onclick="launchAssistance()">✅ Ouvrir l'assistance</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- LECTEUR AUDIO PERMANENT -->
+  <footer>
+    <div class="player-controls">
+      <button id="btn-play-stop" class="btn-play-stop" onclick="togglePlayStop()" disabled>▶️ LIRE</button>
+      <button id="btn-back-15" class="btn-seek hidden" onclick="seekAudio(-15)">⏪ -15s</button>
+      <button id="btn-fwd-15" class="btn-seek hidden" onclick="seekAudio(15)">⏩ +15s</button>
+    </div>
+
+    <div class="player-info">
+      <div id="now-title" class="now-title">Aucune lecture en cours</div>
+      <div id="now-sub" class="now-sub">Choisissez une radio ou un podcast</div>
+    </div>
+
+    <div class="vol-controls">
+      <button class="btn-vol" onclick="changeVolume(-0.1)">🔉 -</button>
+      <div id="vol-label" class="vol-label">100%</div>
+      <button class="btn-vol" onclick="changeVolume(0.1)">🔊 +</button>
+    </div>
+  </footer>
+</div>
+
+<!-- ÉCRAN NOIR DE VEILLE -->
+<div id="sleep-overlay" onclick="exitSleep()">
+  <span>Touchez l'écran pour le rallumer</span>
+</div>
+
+<audio id="audio-player" preload="none"></audio>
+
+<script>
+  // Configuration de secours (utilisée si config.json n'est pas joignable en local)
+  const DEFAULT_CONFIG = {
+    assistanceUrl: "intent://#Intent;package=com.carriez.flutter_hbb;end",
+    radios: [
+      { nom: "Radio Dreyeckland", sousTitre: "Alsace", url: "https://stream.rcs.revma.com/1vm371agkzzuv.mp3", couleur: "#d32f2f" },
+      { nom: "France Musique", sousTitre: "Classique & Jazz", url: "https://icecast.radiofrance.fr/francemusique-midfi.mp3", couleur: "#8e24aa" },
+      { nom: "France Inter", sousTitre: "Radio France", url: "https://icecast.radiofrance.fr/franceinter-midfi.mp3", couleur: "#c2185b" },
+      { nom: "Europe 1", sousTitre: "Actualités & Débats", url: "https://stream.europe1.fr/europe1.mp3", couleur: "#1565c0" },
+      { nom: "France Culture", sousTitre: "Radio France", url: "https://icecast.radiofrance.fr/franceculture-midfi.mp3", couleur: "#4527a0" }
+    ],
+    podcasts: [
+      { nom: "La Science, CQFD", chaine: "France Culture", rss: "https://radiofrance-podcast.net/podcast09/d4463877-caa3-4507-9399-f5eb00fde027/podcast_423b51d8-3f44-4b9a-b906-e0d14bdf0516.xml", couleur: "#00695c" },
+      { nom: "Arabesques", chaine: "France Musique", rss: "https://radiofrance-podcast.net/podcast09/podcast_b6f9b18d-c977-4296-9c25-9a11a1e701f7.xml", couleur: "#6a1b9a" },
+      { nom: "Au Cœur de l'Histoire", chaine: "Europe 1", rss: "https://feeds.audiomeans.fr/feed/7c44ef0d-1d1c-4230-9da1-b2e4f839108c.xml", couleur: "#1565c0" },
+      { nom: "Entrez dans l'Histoire", chaine: "RTL - Lorànt Deutsch", rss: "https://feeds.audiomeans.fr/feed/971b31f2-42d6-4d41-95ee-1c0554528483.xml", couleur: "#c62828" }
+    ]
+  };
+
+  let config = DEFAULT_CONFIG;
+  let currentView = 'home';
+  let radioPage = 0;
+  let podcastPage = 0;
+  let episodePage = 0;
+  let currentPodcast = null;
+  let currentEpisodes = [];
+
+  // État du lecteur audio
+  const audio = document.getElementById('audio-player');
+  let currentMedia = null; // { type: 'radio'|'podcast', url, title, sub }
+
+  // 1. CHARGEMENT DE CONFIG.JSON (à distance)
+  async function loadConfig() {
+    try {
+      const resp = await fetch('config.json?t=' + Date.now(), { cache: 'no-store' });
+      if (resp.ok) {
+        config = await resp.json();
+      }
+    } catch (e) {
+      console.log('Mode local : utilisation de la configuration intégrée.');
+    }
+  }
+
+  // 2. HORLOGE
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock-time').textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('clock-date').textContent = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  setInterval(updateClock, 10000);
+  updateClock();
+
+  // 3. NAVIGATION
+  function showView(viewName, title, backLabel) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + viewName).classList.add('active');
+    currentView = viewName;
+
+    document.getElementById('header-title').textContent = title;
+    const btnBack = document.getElementById('btn-back');
+    if (viewName === 'home') {
+      btnBack.classList.add('hidden');
+      loadConfig(); // Rafraîchit discrètement la config à chaque retour à l'accueil
+    } else {
+      btnBack.textContent = backLabel || '⬅️ ACCUEIL';
+      btnBack.classList.remove('hidden');
+    }
+  }
+
+  function goBack() {
+    if (currentView === 'episodes') {
+      openPodcasts();
+    } else {
+      showView('home', 'Bonjour');
+    }
+  }
+
+  // 4. RADIOS (4 par page)
+  function openRadios() {
+    radioPage = 0;
+    renderRadios();
+    showView('radios', '📻 Mes Radios', '⬅️ ACCUEIL');
+  }
+
+  function renderRadios() {
+    const perPage = 4;
+    const totalPages = Math.max(1, Math.ceil(config.radios.length / perPage));
+    const start = radioPage * perPage;
+    const items = config.radios.slice(start, start + perPage);
+
+    const grid = document.getElementById('radios-grid');
+    grid.innerHTML = '';
+
+    items.forEach(radio => {
+      const isPlaying = currentMedia && currentMedia.url === radio.url && !audio.paused;
+      const btn = document.createElement('button');
+      btn.className = 'tile' + (isPlaying ? ' playing' : '');
+      btn.style.borderLeftColor = radio.couleur || '#1d4ed8';
+      btn.innerHTML = `
+        ${isPlaying ? '<span class="badge-playing">EN COURS</span>' : ''}
+        <div class="tile-title">${radio.nom}</div>
+        <div class="tile-sub">${radio.sousTitre || 'Radio en direct'}</div>
+      `;
+      btn.onclick = () => {
+        if (isPlaying) {
+          stopAudio();
+        } else {
+          playMedia({ type: 'radio', url: radio.url, title: radio.nom, sub: 'Radio en direct' });
+        }
+      };
+      grid.appendChild(btn);
+    });
+
+    document.getElementById('radios-page-info').textContent = `Page ${radioPage + 1} / ${totalPages}`;
+    document.getElementById('radios-prev').disabled = (radioPage === 0);
+    document.getElementById('radios-next').disabled = (radioPage >= totalPages - 1);
+  }
+
+  function changeRadioPage(delta) {
+    radioPage += delta;
+    renderRadios();
+  }
+
+  // 5. PODCASTS (4 par page)
+  function openPodcasts() {
+    podcastPage = 0;
+    renderPodcasts();
+    showView('podcasts', '🎙️ Mes Podcasts', '⬅️ ACCUEIL');
+  }
+
+  function renderPodcasts() {
+    const perPage = 4;
+    const totalPages = Math.max(1, Math.ceil(config.podcasts.length / perPage));
+    const start = podcastPage * perPage;
+    const items = config.podcasts.slice(start, start + perPage);
+
+    const grid = document.getElementById('podcasts-grid');
+    grid.innerHTML = '';
+
+    items.forEach(pod => {
+      const btn = document.createElement('button');
+      btn.className = 'tile';
+      btn.style.borderLeftColor = pod.couleur || '#15803d';
+      btn.innerHTML = `
+        <div class="tile-title">${pod.nom}</div>
+        <div class="tile-sub">${pod.chaine || 'Podcast'}</div>
+      `;
+      btn.onclick = () => openEpisodes(pod);
+      grid.appendChild(btn);
+    });
+
+    document.getElementById('podcasts-page-info').textContent = `Page ${podcastPage + 1} / ${totalPages}`;
+    document.getElementById('podcasts-prev').disabled = (podcastPage === 0);
+    document.getElementById('podcasts-next').disabled = (podcastPage >= totalPages - 1);
+  }
+
+  function changePodcastPage(delta) {
+    podcastPage += delta;
+    renderPodcasts();
+  }
+
+  // 6. ÉPISODES D'UN PODCAST (3 par page, chargement RSS)
+  async function openEpisodes(podcast) {
+    currentPodcast = podcast;
+    episodePage = 0;
+    currentEpisodes = [];
+    showView('episodes', podcast.nom, '⬅️ PODCASTS');
+
+    const container = document.getElementById('episodes-container');
+    container.innerHTML = '<div class="status-msg">Chargement des derniers épisodes...</div>';
+    document.getElementById('ep-page-info').textContent = '...';
+    document.getElementById('ep-prev').disabled = true;
+    document.getElementById('ep-next').disabled = true;
+
+    try {
+      currentEpisodes = await fetchRssEpisodes(podcast.rss);
+      if (currentEpisodes.length === 0) {
+        container.innerHTML = '<div class="status-msg">Aucun épisode trouvé pour le moment.</div>';
+      } else {
+        renderEpisodes();
+      }
+    } catch (err) {
+      container.innerHTML = '<div class="status-msg">Impossible de charger les épisodes.<br>Vérifiez la connexion Wi-Fi.</div>';
+    }
+  }
+
+  async function fetchRssEpisodes(rssUrl) {
+    // Méthode 1 : rss2json (rapide et fiable)
+    try {
+      const res = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl));
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === 'ok' && data.items && data.items.length > 0) {
+          return data.items
+            .filter(item => item.enclosure && item.enclosure.link)
+            .map(item => ({
+              title: item.title,
+              date: formatDate(item.pubDate),
+              url: item.enclosure.link
+            }));
+        }
+      }
+    } catch (e) {}
+
+    // Méthode 2 (secours) : proxy XML direct
+    const res2 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl));
+    const xmlText = await res2.text();
+    const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+    const items = Array.from(doc.querySelectorAll('item')).slice(0, 15);
+    return items.map(item => {
+      const enc = item.querySelector('enclosure');
+      return {
+        title: item.querySelector('title')?.textContent || 'Épisode',
+        date: formatDate(item.querySelector('pubDate')?.textContent),
+        url: enc ? enc.getAttribute('url') : null
+      };
+    }).filter(ep => ep.url);
+  }
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function renderEpisodes() {
+    const perPage = 3;
+    const totalPages = Math.max(1, Math.ceil(currentEpisodes.length / perPage));
+    const start = episodePage * perPage;
+    const items = currentEpisodes.slice(start, start + perPage);
+
+    const container = document.getElementById('episodes-container');
+    container.innerHTML = '';
+
+    items.forEach(ep => {
+      const isPlaying = currentMedia && currentMedia.url === ep.url && !audio.paused;
+      const savedTime = parseFloat(localStorage.getItem('pos_' + ep.url) || '0');
+      const card = document.createElement('div');
+      card.className = 'episode-card' + (isPlaying ? ' playing' : '');
+      card.innerHTML = `
+        <div class="ep-info">
+          <div class="ep-title">${ep.title}</div>
+          <div class="ep-meta">${ep.date}${savedTime > 30 ? ' • Reprise enregistrée' : ''}</div>
+        </div>
+        <div class="ep-action">${isPlaying ? '⏸️ PAUSE' : '▶️ ÉCOUTER'}</div>
+      `;
+      card.onclick = () => {
+        if (isPlaying) {
+          audio.pause();
+          updatePlayerUI();
+        } else {
+          playMedia({
+            type: 'podcast',
+            url: ep.url,
+            title: ep.title,
+            sub: currentPodcast.nom,
+            resumeTime: savedTime
+          });
+        }
+      };
+      container.appendChild(card);
+    });
+
+    document.getElementById('ep-page-info').textContent = `Page ${episodePage + 1} / ${totalPages}`;
+    document.getElementById('ep-prev').disabled = (episodePage === 0);
+    document.getElementById('ep-next').disabled = (episodePage >= totalPages - 1);
+  }
+
+  function changeEpisodePage(delta) {
+    episodePage += delta;
+    renderEpisodes();
+  }
+
+  // 7. LECTEUR AUDIO
+  function playMedia(media) {
+    const isSame = currentMedia && currentMedia.url === media.url;
+    currentMedia = media;
+
+    if (!isSame) {
+      audio.src = media.url;
+      if (media.type === 'podcast' && media.resumeTime > 10) {
+        audio.onloadedmetadata = () => {
+          audio.currentTime = media.resumeTime;
+          audio.onloadedmetadata = null;
+        };
+      }
+    }
+
+    audio.play().catch(err => {
+      document.getElementById('now-sub').textContent = 'Erreur de lecture, réessayez.';
+    });
+
+    // Permet à Android de garder le son actif écran éteint
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: media.title,
+        artist: media.sub
+      });
+    }
+    updatePlayerUI();
+  }
+
+  function stopAudio() {
+    audio.pause();
+    if (currentMedia && currentMedia.type === 'radio') {
+      audio.src = '';
+    }
+    updatePlayerUI();
+  }
+
+  function togglePlayStop() {
+    if (!currentMedia) return;
+    if (!audio.paused) {
+      stopAudio();
+    } else {
+      playMedia(currentMedia);
+    }
+  }
+
+  function seekAudio(seconds) {
+    if (currentMedia && currentMedia.type === 'podcast') {
+      audio.currentTime = Math.max(0, audio.currentTime + seconds);
+    }
+  }
+
+  function changeVolume(delta) {
+    audio.volume = Math.min(1, Math.max(0, Math.round((audio.volume + delta) * 10) / 10));
+    document.getElementById('vol-label').textContent = Math.round(audio.volume * 100) + '%';
+  }
+
+  function updatePlayerUI() {
+    const btn = document.getElementById('btn-play-stop');
+    const back15 = document.getElementById('btn-back-15');
+    const fwd15 = document.getElementById('btn-fwd-15');
+
+    if (!currentMedia) {
+      btn.disabled = true;
+      btn.textContent = '▶️ LIRE';
+      btn.classList.remove('is-playing');
+      back15.classList.add('hidden');
+      fwd15.classList.add('hidden');
+      return;
+    }
+
+    btn.disabled = false;
+    document.getElementById('now-title').textContent = currentMedia.title;
+    document.getElementById('now-sub').textContent = currentMedia.sub;
+
+    const playing = !audio.paused;
+    if (playing) {
+      btn.textContent = currentMedia.type === 'radio' ? '⏹️ ARRÊTER' : '⏸️ PAUSE';
+      btn.classList.add('is-playing');
+    } else {
+      btn.textContent = '▶️ LIRE';
+      btn.classList.remove('is-playing');
+    }
+
+    if (currentMedia.type === 'podcast') {
+      back15.classList.remove('hidden');
+      fwd15.classList.remove('hidden');
+    } else {
+      back15.classList.add('hidden');
+      fwd15.classList.add('hidden');
+    }
+
+    if (currentView === 'radios') renderRadios();
+    if (currentView === 'episodes') renderEpisodes();
+  }
+
+  // Sauvegarde automatique de la position d'écoute des podcasts
+  audio.addEventListener('timeupdate', () => {
+    if (currentMedia && currentMedia.type === 'podcast' && audio.currentTime > 5) {
+      localStorage.setItem('pos_' + currentMedia.url, Math.floor(audio.currentTime));
+      const min = Math.floor(audio.currentTime / 60);
+      const sec = String(Math.floor(audio.currentTime % 60)).padStart(2, '0');
+      document.getElementById('now-sub').textContent = `${currentMedia.sub} • ${min}:${sec}`;
+    }
+  });
+  audio.addEventListener('play', updatePlayerUI);
+  audio.addEventListener('pause', updatePlayerUI);
+
+  // 8. ASSISTANCE & VEILLE
+  function openHelp() {
+    showView('help', '🆘 Assistance', '⬅️ ACCUEIL');
+  }
+
+  function launchAssistance() {
+    window.location.href = config.assistanceUrl;
+  }
+
+  function enterSleep() {
+    document.getElementById('sleep-overlay').classList.add('active');
+  }
+  function exitSleep() {
+    document.getElementById('sleep-overlay').classList.remove('active');
+  }
+
+  // Démarrage
+  loadConfig();
+</script>
+</body>
+</html>
