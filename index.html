@@ -15,8 +15,11 @@
       --green: #15803d;
       --orange: #c2410c;
       --red: #b91c1c;
+      --amber: #f59e0b;
       --active-bg: #dcfce7;
       --active-border: #16a34a;
+      --loading-bg: #fef3c7;
+      --loading-border: #d97706;
       --played-bg: #e2e8f0;
     }
 
@@ -201,6 +204,10 @@
       overflow: hidden;
     }
     .tile:active { transform: scale(0.98); background: #f1f5f9; }
+    .tile.loading {
+      background: var(--loading-bg);
+      border-color: var(--loading-border);
+    }
     .tile.playing {
       background: var(--active-bg);
       border-color: var(--active-border);
@@ -222,6 +229,17 @@
       right: 12px;
       background: var(--active-border);
       color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+    .badge-loading {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: var(--amber);
+      color: #451a03;
       font-size: 0.9rem;
       font-weight: 800;
       padding: 4px 10px;
@@ -253,6 +271,10 @@
     .episode-card.played {
       background: var(--played-bg);
       border-color: #94a3b8;
+    }
+    .episode-card.loading {
+      background: var(--loading-bg);
+      border-color: var(--loading-border);
     }
     .episode-card.playing {
       background: var(--active-bg);
@@ -294,8 +316,13 @@
       color: #fff;
       white-space: nowrap;
     }
+    .episode-card.loading .ep-action {
+      background: var(--amber);
+      color: #451a03;
+    }
     .episode-card.playing .ep-action {
       background: var(--red);
+      color: #fff;
     }
 
     /* PAGINATION (ZÉRO SCROLL) */
@@ -385,15 +412,19 @@
     }
 
     .btn-play-stop {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 800;
-      padding: 14px 22px;
+      padding: 14px 20px;
       border-radius: 14px;
       border: none;
       background: #22c55e;
       color: #052e16;
       cursor: pointer;
-      min-width: 155px;
+      min-width: 175px;
+    }
+    .btn-play-stop.is-loading {
+      background: var(--amber);
+      color: #451a03;
     }
     .btn-play-stop.is-playing {
       background: #ef4444;
@@ -433,6 +464,10 @@
       font-size: 1.05rem;
       color: #cbd5e1;
       margin-top: 2px;
+    }
+    .now-sub.loading-text {
+      color: #fcd34d;
+      font-weight: 700;
     }
 
     .vol-controls {
@@ -596,7 +631,7 @@
   const PODCASTS_PER_PAGE = 4;
   const MAX_EPISODE_PAGES = 10;
   const EPISODES_PER_PAGE = 3;
-  const MAX_EPISODES = MAX_EPISODE_PAGES * EPISODES_PER_PAGE; // 30 épisodes max
+  const MAX_EPISODES = MAX_EPISODE_PAGES * EPISODES_PER_PAGE;
 
   const DEFAULT_CONFIG = {
     assistanceUrl: "intent://#Intent;package=com.carriez.flutter_hbb;end",
@@ -625,6 +660,7 @@
 
   const audio = document.getElementById('audio-player');
   let currentMedia = null;
+  let isLoading = false;
 
   // 1. CHARGEMENT DE CONFIG.JSON
   async function loadConfig() {
@@ -688,17 +724,28 @@
     grid.innerHTML = '';
 
     items.forEach(radio => {
-      const isPlaying = currentMedia && currentMedia.url === radio.url && !audio.paused;
+      const isCurrent = currentMedia && currentMedia.url === radio.url;
+      const isThisLoading = isCurrent && isLoading;
+      const isThisPlaying = isCurrent && !audio.paused && !isLoading;
+
       const btn = document.createElement('button');
-      btn.className = 'tile' + (isPlaying ? ' playing' : '');
+      btn.className = 'tile' + (isThisLoading ? ' loading' : (isThisPlaying ? ' playing' : ''));
       btn.style.borderLeftColor = radio.couleur || '#1d4ed8';
+
+      let badgeHtml = '';
+      if (isThisLoading) {
+        badgeHtml = '<span class="badge-loading">⏳ CHARGEMENT...</span>';
+      } else if (isThisPlaying) {
+        badgeHtml = '<span class="badge-playing">EN COURS</span>';
+      }
+
       btn.innerHTML = `
-        ${isPlaying ? '<span class="badge-playing">EN COURS</span>' : ''}
+        ${badgeHtml}
         <div class="tile-title">${radio.nom}</div>
         <div class="tile-sub">${radio.sousTitre || 'Radio en direct'}</div>
       `;
       btn.onclick = () => {
-        if (isPlaying) {
+        if (isThisPlaying || isThisLoading) {
           stopAudio();
         } else {
           playMedia({ type: 'radio', url: radio.url, title: radio.nom, sub: 'Radio en direct' });
@@ -762,7 +809,7 @@
     showView('episodes', podcast.nom, '⬅️ PODCASTS');
 
     const container = document.getElementById('episodes-container');
-    container.innerHTML = '<div class="status-msg">Chargement des épisodes...</div>';
+    container.innerHTML = '<div class="status-msg">⏳ Chargement des épisodes...</div>';
     document.getElementById('ep-page-info').textContent = '...';
     document.getElementById('ep-prev').disabled = true;
     document.getElementById('ep-next').disabled = true;
@@ -879,7 +926,9 @@
     container.innerHTML = '';
 
     items.forEach(ep => {
-      const isPlaying = currentMedia && currentMedia.url === ep.url && !audio.paused;
+      const isCurrent = currentMedia && currentMedia.url === ep.url;
+      const isThisLoading = isCurrent && isLoading;
+      const isThisPlaying = isCurrent && !audio.paused && !isLoading;
       const isDone = localStorage.getItem('done_' + ep.url) === '1';
       const savedTime = isDone ? 0 : parseFloat(localStorage.getItem('pos_' + ep.url) || '0');
 
@@ -891,18 +940,26 @@
         statusHtml = ' • Reprise enregistrée';
       }
 
+      let actionLabel = '▶️ ÉCOUTER';
+      if (isThisLoading) actionLabel = '⏳ CHARGEMENT...';
+      else if (isThisPlaying) actionLabel = '⏸️ PAUSE';
+
       const card = document.createElement('div');
-      card.className = 'episode-card' + (isDone ? ' played' : '') + (isPlaying ? ' playing' : '');
+      card.className = 'episode-card'
+        + (isDone ? ' played' : '')
+        + (isThisLoading ? ' loading' : (isThisPlaying ? ' playing' : ''));
+
       card.innerHTML = `
         <div class="ep-info">
           <div class="ep-title">${ep.title}</div>
           <div class="ep-meta">${ep.date}${durationHtml}${statusHtml}</div>
         </div>
-        <div class="ep-action">${isPlaying ? '⏸️ PAUSE' : '▶️ ÉCOUTER'}</div>
+        <div class="ep-action">${actionLabel}</div>
       `;
       card.onclick = () => {
-        if (isPlaying) {
+        if (isThisPlaying || isThisLoading) {
           audio.pause();
+          isLoading = false;
           updatePlayerUI();
         } else {
           playMedia({
@@ -931,6 +988,8 @@
   function playMedia(media) {
     const isSame = currentMedia && currentMedia.url === media.url;
     currentMedia = media;
+    isLoading = true;
+    updatePlayerUI();
 
     if (!isSame) {
       audio.src = media.url;
@@ -943,6 +1002,10 @@
     }
 
     audio.play().catch(err => {
+      // Ignore l'erreur si l'utilisateur a simplement changé de radio/épisode vite
+      if (err && err.name === 'AbortError') return;
+      isLoading = false;
+      updatePlayerUI();
       document.getElementById('now-sub').textContent = 'Erreur de lecture, réessayez.';
     });
 
@@ -952,10 +1015,10 @@
         artist: media.sub
       });
     }
-    updatePlayerUI();
   }
 
   function stopAudio() {
+    isLoading = false;
     audio.pause();
     if (currentMedia && currentMedia.type === 'radio') {
       audio.src = '';
@@ -965,7 +1028,7 @@
 
   function togglePlayStop() {
     if (!currentMedia) return;
-    if (!audio.paused) {
+    if (!audio.paused || isLoading) {
       stopAudio();
     } else {
       playMedia(currentMedia);
@@ -987,11 +1050,13 @@
     const btn = document.getElementById('btn-play-stop');
     const back15 = document.getElementById('btn-back-15');
     const fwd15 = document.getElementById('btn-fwd-15');
+    const nowSub = document.getElementById('now-sub');
 
     if (!currentMedia) {
       btn.disabled = true;
       btn.textContent = '▶️ LIRE';
-      btn.classList.remove('is-playing');
+      btn.classList.remove('is-playing', 'is-loading');
+      nowSub.classList.remove('loading-text');
       back15.classList.add('hidden');
       fwd15.classList.add('hidden');
       return;
@@ -999,15 +1064,24 @@
 
     btn.disabled = false;
     document.getElementById('now-title').textContent = currentMedia.title;
-    document.getElementById('now-sub').textContent = currentMedia.sub;
 
-    const playing = !audio.paused;
-    if (playing) {
+    if (isLoading) {
+      btn.textContent = '⏳ CHARGEMENT...';
+      btn.classList.remove('is-playing');
+      btn.classList.add('is-loading');
+      nowSub.textContent = '⏳ Chargement en cours...';
+      nowSub.classList.add('loading-text');
+    } else if (!audio.paused) {
       btn.textContent = currentMedia.type === 'radio' ? '⏹️ ARRÊTER' : '⏸️ PAUSE';
+      btn.classList.remove('is-loading');
       btn.classList.add('is-playing');
+      nowSub.textContent = currentMedia.sub;
+      nowSub.classList.remove('loading-text');
     } else {
       btn.textContent = '▶️ LIRE';
-      btn.classList.remove('is-playing');
+      btn.classList.remove('is-playing', 'is-loading');
+      nowSub.textContent = currentMedia.sub;
+      nowSub.classList.remove('loading-text');
     }
 
     if (currentMedia.type === 'podcast') {
@@ -1022,9 +1096,32 @@
     if (currentView === 'episodes') renderEpisodes();
   }
 
+  audio.addEventListener('waiting', () => {
+    if (currentMedia && !audio.paused) {
+      isLoading = true;
+      updatePlayerUI();
+    }
+  });
+
+  audio.addEventListener('playing', () => {
+    isLoading = false;
+    updatePlayerUI();
+  });
+
+  audio.addEventListener('pause', () => {
+    isLoading = false;
+    updatePlayerUI();
+  });
+
+  audio.addEventListener('error', () => {
+    if (!currentMedia || !audio.src) return;
+    isLoading = false;
+    updatePlayerUI();
+    document.getElementById('now-sub').textContent = 'Erreur de lecture, réessayez.';
+  });
+
   audio.addEventListener('timeupdate', () => {
-    if (currentMedia && currentMedia.type === 'podcast' && audio.currentTime > 5) {
-      // Marque comme écouté s'il reste moins de 30 secondes
+    if (currentMedia && currentMedia.type === 'podcast' && audio.currentTime > 5 && !isLoading) {
       if (audio.duration > 60 && audio.currentTime >= audio.duration - 30) {
         if (localStorage.getItem('done_' + currentMedia.url) !== '1') {
           markEpisodeAsDone(currentMedia.url);
@@ -1039,14 +1136,12 @@
   });
 
   audio.addEventListener('ended', () => {
+    isLoading = false;
     if (currentMedia && currentMedia.type === 'podcast') {
       markEpisodeAsDone(currentMedia.url);
     }
     updatePlayerUI();
   });
-
-  audio.addEventListener('play', updatePlayerUI);
-  audio.addEventListener('pause', updatePlayerUI);
 
   // 8. ASSISTANCE & VEILLE
   function openHelp() {
