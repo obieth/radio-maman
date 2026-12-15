@@ -13,6 +13,7 @@
       --border: #cbd5e0;
       --primary: #1d4ed8;
       --green: #15803d;
+      --purple: #6d28d9;
       --orange: #c2410c;
       --red: #b91c1c;
       --amber: #f59e0b;
@@ -59,13 +60,13 @@
       background: var(--surface);
       border-bottom: 3px solid var(--border);
       min-height: 70px;
-      gap: 14px;
+      gap: 12px;
     }
 
     .btn-nav {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 700;
-      padding: 10px 20px;
+      padding: 10px 18px;
       border-radius: 12px;
       border: 3px solid var(--text);
       background: var(--surface);
@@ -74,11 +75,12 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      white-space: nowrap;
     }
     .btn-nav:active { background: #e2e8f0; transform: scale(0.98); }
 
     .header-title {
-      font-size: 1.65rem;
+      font-size: 1.55rem;
       font-weight: 800;
       text-align: center;
       flex: 1;
@@ -86,6 +88,30 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-fav {
+      font-size: 1.1rem;
+      font-weight: 800;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 2px solid #b45309;
+      background: #fef3c7;
+      color: #78350f;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-fav.is-saved {
+      border-color: var(--green);
+      background: var(--active-bg);
+      color: #14532d;
+    }
+    .btn-fav:active { transform: scale(0.97); }
 
     .btn-sleep {
       font-size: 1.1rem;
@@ -96,6 +122,7 @@
       background: #edf2f7;
       color: var(--text);
       cursor: pointer;
+      white-space: nowrap;
     }
     .btn-sleep:active { background: #cbd5e0; }
 
@@ -167,23 +194,13 @@
     .card-podcast { background: var(--green); }
     .card-help { background: var(--orange); }
 
-    /* GRILLE RADIOS : 3x2 (6 par page) */
+    /* GRILLE 3x2 (6 par page : Radios, Podcasts, Thèmes, Découverte) */
     .grid-3x2 {
       flex: 1;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(2, 1fr);
       gap: 14px;
-      min-height: 0;
-    }
-
-    /* GRILLE PODCASTS : 2x2 (4 par page) */
-    .grid-2x2 {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      grid-template-rows: repeat(2, 1fr);
-      gap: 16px;
       min-height: 0;
     }
 
@@ -211,35 +228,110 @@
       background: var(--active-bg);
       border-color: var(--active-border);
     }
+
+    /* TUILE SPÉCIALE DÉCOUVRIR */
+    .tile-discover {
+      background: var(--purple);
+      border-color: #4c1d95;
+      border-left-width: 4px;
+      color: #ffffff;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+    .tile-discover:active { background: #5b21b6; }
+    .tile-discover .tile-title { color: #ffffff; }
+    .tile-discover .tile-sub { color: #ede9fe; }
+
+    /* TUILE THÈME */
+    .theme-tile {
+      border-left-width: 4px;
+      border-top-width: 10px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .theme-icon { font-size: 3rem; line-height: 1; }
+
+    /* TUILES RADIOS & PODCASTS DÉCOUVERTS (IMAGE + NOM) */
+    .radio-tile {
+      border-left-width: 4px;
+      border-top-width: 10px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      padding: 10px 14px;
+    }
+    .radio-logo-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+      max-height: 92px;
+    }
+    .radio-logo {
+      max-width: 85%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+    .radio-fallback {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1rem;
+      color: #ffffff;
+    }
+    .radio-tile .tile-title {
+      font-size: 1.35rem;
+      margin-bottom: 0;
+      line-height: 1.15;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
     .tile-title {
-      font-size: 1.55rem;
+      font-size: 1.45rem;
       font-weight: 800;
       color: var(--text);
       margin-bottom: 4px;
     }
     .tile-sub {
-      font-size: 1.15rem;
+      font-size: 1.05rem;
       color: var(--muted);
       font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
     }
     .badge-playing {
       position: absolute;
-      top: 10px;
-      right: 12px;
+      top: 8px;
+      right: 10px;
       background: var(--active-border);
       color: #fff;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       font-weight: 800;
       padding: 4px 10px;
       border-radius: 99px;
     }
     .badge-loading {
       position: absolute;
-      top: 10px;
-      right: 12px;
+      top: 8px;
+      right: 10px;
       background: var(--amber);
       color: #451a03;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       font-weight: 800;
       padding: 4px 10px;
       border-radius: 99px;
@@ -352,9 +444,10 @@
       cursor: default;
     }
     .page-indicator {
-      font-size: 1.3rem;
+      font-size: 1.25rem;
       font-weight: 800;
       color: var(--text);
+      text-align: center;
     }
 
     /* ASSISTANCE */
@@ -400,7 +493,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      min-height: 84px;
+      min-height: 86px;
       border-top: 4px solid #0f172a;
     }
 
@@ -469,27 +562,28 @@
       font-weight: 700;
     }
 
+    /* BOUTONS DE VOLUME ÉLARGIS */
     .vol-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
     .btn-vol {
-      font-size: 1.35rem;
+      font-size: 1.45rem;
       font-weight: 800;
-      width: 54px;
-      height: 54px;
-      border-radius: 12px;
+      width: 96px;
+      height: 58px;
+      border-radius: 14px;
       border: 2px solid #94a3b8;
       background: #334155;
       color: #ffffff;
       cursor: pointer;
     }
-    .btn-vol:active { background: #475569; }
+    .btn-vol:active { background: #475569; transform: scale(0.97); }
     .vol-label {
-      font-size: 1.1rem;
-      font-weight: 700;
-      min-width: 52px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      min-width: 58px;
       text-align: center;
     }
 
@@ -528,7 +622,10 @@
   <header>
     <button id="btn-back" class="btn-nav hidden" onclick="goBack()">⬅️ ACCUEIL</button>
     <div id="header-title" class="header-title">Bonjour</div>
-    <button class="btn-sleep" onclick="enterSleep()">🌙 Veille écran</button>
+    <div class="header-right">
+      <button id="btn-fav" class="btn-fav hidden" onclick="toggleFavoritePodcast()">⭐ Ajouter à mes podcasts</button>
+      <button class="btn-sleep" onclick="enterSleep()">🌙 Veille écran</button>
+    </div>
   </header>
 
   <!-- CONTENU -->
@@ -565,9 +662,9 @@
       </div>
     </section>
 
-    <!-- 3. PODCASTS (4 par page) -->
+    <!-- 3. MES PODCASTS (6 par page + case Découvrir) -->
     <section id="view-podcasts" class="view">
-      <div id="podcasts-grid" class="grid-2x2"></div>
+      <div id="podcasts-grid" class="grid-3x2"></div>
       <div class="pagination">
         <button id="podcasts-prev" class="btn-page" onclick="changePodcastPage(-1)">⬅️ Page précédente</button>
         <div id="podcasts-page-info" class="page-indicator">Page 1 / 1</div>
@@ -575,7 +672,22 @@
       </div>
     </section>
 
-    <!-- 4. ÉPISODES D'UN PODCAST -->
+    <!-- 4. DÉCOUVRIR : CHOIX DU THÈME -->
+    <section id="view-discover-themes" class="view">
+      <div id="themes-grid" class="grid-3x2"></div>
+    </section>
+
+    <!-- 5. DÉCOUVRIR : LISTE DES PODCASTS DU THÈME -->
+    <section id="view-discover-list" class="view">
+      <div id="discover-grid" class="grid-3x2"></div>
+      <div class="pagination">
+        <button id="disc-prev" class="btn-page" onclick="changeDiscoverPage(-1)">⬅️ Page précédente</button>
+        <div id="disc-page-info" class="page-indicator">Page 1 / 1</div>
+        <button id="disc-next" class="btn-page" onclick="changeDiscoverPage(1)">Page suivante ➡️</button>
+      </div>
+    </section>
+
+    <!-- 6. ÉPISODES D'UN PODCAST -->
     <section id="view-episodes" class="view">
       <div id="episodes-container" class="episodes-list"></div>
       <div class="pagination">
@@ -585,7 +697,7 @@
       </div>
     </section>
 
-    <!-- 5. ASSISTANCE -->
+    <!-- 7. ASSISTANCE -->
     <section id="view-help" class="view">
       <div class="help-box">
         <div class="help-text">
@@ -627,20 +739,32 @@
 
 <script>
   const RADIOS_PER_PAGE = 6;
-  const PODCASTS_PER_PAGE = 4;
+  const PODCASTS_PER_PAGE = 6;
+  const DISCOVER_PER_PAGE = 6;
   const MAX_EPISODE_PAGES = 10;
   const EPISODES_PER_PAGE = 3;
   const MAX_EPISODES = MAX_EPISODE_PAGES * EPISODES_PER_PAGE;
-  const CACHE_TTL_MS = 2 * 60 * 60 * 1000; // Actualisation automatique toutes les 2 heures
+  const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
+  const CACHE_PREFIX = 'rss_cache_v3_';
+  const SAVED_PODCASTS_KEY = 'saved_user_podcasts_v1';
+
+  const DISCOVER_THEMES = [
+    { nom: "Histoire", icon: "🏛️", query: "histoire france", couleur: "#b91c1c" },
+    { nom: "Sciences", icon: "🔬", query: "sciences", couleur: "#0f766e" },
+    { nom: "Musique classique", icon: "🎻", query: "musique classique", couleur: "#6d28d9" },
+    { nom: "Culture & Littérature", icon: "📚", query: "culture litterature", couleur: "#1d4ed8" },
+    { nom: "Nature & Voyages", icon: "🌍", query: "nature voyages", couleur: "#15803d" },
+    { nom: "Société & Débats", icon: "🗣️", query: "societe france", couleur: "#c2410c" }
+  ];
 
   const DEFAULT_CONFIG = {
     assistanceUrl: "intent://#Intent;package=com.carriez.flutter_hbb;end",
     radios: [
-      { nom: "Radio Dreyeckland", sousTitre: "Alsace", url: "https://stream.rcs.revma.com/1vm371agkzzuv.mp3", couleur: "#d32f2f" },
-      { nom: "France Musique", sousTitre: "Classique & Jazz", url: "https://icecast.radiofrance.fr/francemusique-midfi.mp3", couleur: "#8e24aa" },
-      { nom: "France Inter", sousTitre: "Radio France", url: "https://icecast.radiofrance.fr/franceinter-midfi.mp3", couleur: "#c2185b" },
-      { nom: "Europe 1", sousTitre: "Actualités & Débats", url: "https://stream.europe1.fr/europe1.mp3", couleur: "#1565c0" },
-      { nom: "France Culture", sousTitre: "Radio France", url: "https://icecast.radiofrance.fr/franceculture-midfi.mp3", couleur: "#4527a0" }
+      { nom: "Radio Dreyeckland", logo: "logos/dreyeckland.png", url: "https://stream.rcs.revma.com/1vm371agkzzuv.mp3", couleur: "#d32f2f" },
+      { nom: "France Musique", logo: "logos/france-musique.png", url: "https://icecast.radiofrance.fr/francemusique-midfi.mp3", couleur: "#8e24aa" },
+      { nom: "France Inter", logo: "logos/france-inter.png", url: "https://icecast.radiofrance.fr/franceinter-midfi.mp3", couleur: "#c2185b" },
+      { nom: "Europe 1", logo: "logos/europe1.png", url: "https://stream.europe1.fr/europe1.mp3", couleur: "#1565c0" },
+      { nom: "France Culture", logo: "logos/france-culture.png", url: "https://icecast.radiofrance.fr/franceculture-midfi.mp3", couleur: "#4527a0" }
     ],
     podcasts: [
       { nom: "La Science, CQFD", chaine: "France Culture", rss: "https://radiofrance-podcast.net/podcast09/d4463877-caa3-4507-9399-f5eb00fde027/podcast_423b51d8-3f44-4b9a-b906-e0d14bdf0516.xml", couleur: "#00695c" },
@@ -654,16 +778,20 @@
   let currentView = 'home';
   let radioPage = 0;
   let podcastPage = 0;
+  let discoverPage = 0;
   let episodePage = 0;
   let currentPodcast = null;
   let currentEpisodes = [];
+  let episodesSourceView = 'podcasts'; // 'podcasts' ou 'discover-list'
+  let currentTheme = null;
+  let discoveredPodcasts = [];
+  let isFetchingMoreEpisodes = false;
 
   const audio = document.getElementById('audio-player');
   let currentMedia = null;
   let isLoading = false;
-  const inflightFetches = {};
 
-  // 1. CHARGEMENT DE CONFIG.JSON
+  // 1. CONFIG & PODCASTS FAVORIS (Option 3)
   async function loadConfig() {
     try {
       const resp = await fetch('config.json?t=' + Date.now(), { cache: 'no-store' });
@@ -675,10 +803,73 @@
     }
   }
 
+  function getUserSavedPodcasts() {
+    try {
+      return JSON.parse(localStorage.getItem(SAVED_PODCASTS_KEY) || '[]');
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveUserPodcasts(list) {
+    try {
+      localStorage.setItem(SAVED_PODCASTS_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function getAllMyPodcasts() {
+    const base = config.podcasts || [];
+    const saved = getUserSavedPodcasts();
+    const baseUrls = new Set(base.map(p => p.rss));
+    return [...base, ...saved.filter(p => !baseUrls.has(p.rss))];
+  }
+
+  function isConfigPodcast(rssUrl) {
+    return (config.podcasts || []).some(p => p.rss === rssUrl);
+  }
+
+  function isUserSavedPodcast(rssUrl) {
+    return getUserSavedPodcasts().some(p => p.rss === rssUrl);
+  }
+
+  function updateFavoriteButton() {
+    const btn = document.getElementById('btn-fav');
+    if (currentView !== 'episodes' || !currentPodcast || isConfigPodcast(currentPodcast.rss)) {
+      btn.classList.add('hidden');
+      return;
+    }
+    btn.classList.remove('hidden');
+    if (isUserSavedPodcast(currentPodcast.rss)) {
+      btn.textContent = '✅ Dans mes podcasts (Retirer)';
+      btn.classList.add('is-saved');
+    } else {
+      btn.textContent = '⭐ Ajouter à mes podcasts';
+      btn.classList.remove('is-saved');
+    }
+  }
+
+  function toggleFavoritePodcast() {
+    if (!currentPodcast || isConfigPodcast(currentPodcast.rss)) return;
+    let saved = getUserSavedPodcasts();
+    if (isUserSavedPodcast(currentPodcast.rss)) {
+      saved = saved.filter(p => p.rss !== currentPodcast.rss);
+    } else {
+      saved.push({
+        nom: currentPodcast.nom,
+        chaine: currentPodcast.chaine || 'Podcast',
+        rss: currentPodcast.rss,
+        logo: currentPodcast.logo || '',
+        couleur: currentPodcast.couleur || '#6d28d9'
+      });
+    }
+    saveUserPodcasts(saved);
+    updateFavoriteButton();
+  }
+
   // 2. CACHE LOCAL DES PODCASTS
   function getCachedPodcast(rssUrl) {
     try {
-      const raw = localStorage.getItem('rss_cache_' + rssUrl);
+      const raw = localStorage.getItem(CACHE_PREFIX + rssUrl);
       if (!raw) return null;
       return JSON.parse(raw);
     } catch (e) {
@@ -686,25 +877,26 @@
     }
   }
 
-  function saveCachedPodcast(rssUrl, episodes) {
+  function saveCachedPodcast(rssUrl, episodes, isFull) {
     try {
-      localStorage.setItem('rss_cache_' + rssUrl, JSON.stringify({
+      localStorage.setItem(CACHE_PREFIX + rssUrl, JSON.stringify({
         ts: Date.now(),
+        isFull: !!isFull,
         episodes: episodes
       }));
     } catch (e) {}
   }
 
   function preloadAllPodcasts() {
-    if (!config.podcasts) return;
-    config.podcasts.forEach((pod, idx) => {
+    getAllMyPodcasts().forEach((pod, idx) => {
       const cached = getCachedPodcast(pod.rss);
-      const isFresh = cached && (Date.now() - cached.ts < CACHE_TTL_MS);
+      const isFresh = cached && cached.isFull && (Date.now() - cached.ts < CACHE_TTL_MS);
       if (!isFresh) {
-        // Décale légèrement chaque préchargement pour ne pas saturer le Wi-Fi
         setTimeout(() => {
-          fetchRssEpisodes(pod.rss).catch(() => {});
-        }, idx * 800);
+          fetchFullXmlRss(pod.rss).then(eps => {
+            if (eps.length > 0) saveCachedPodcast(pod.rss, eps, true);
+          }).catch(() => {});
+        }, idx * 900);
       }
     });
   }
@@ -733,17 +925,26 @@
       btnBack.textContent = backLabel || '⬅️ ACCUEIL';
       btnBack.classList.remove('hidden');
     }
+    updateFavoriteButton();
   }
 
   function goBack() {
     if (currentView === 'episodes') {
+      if (episodesSourceView === 'discover-list' && currentTheme) {
+        showView('discover-list', '✨ ' + currentTheme.nom, '⬅️ THÈMES');
+      } else {
+        openPodcasts();
+      }
+    } else if (currentView === 'discover-list') {
+      openDiscoverThemes();
+    } else if (currentView === 'discover-themes') {
       openPodcasts();
     } else {
       showView('home', 'Bonjour');
     }
   }
 
-  // 5. RADIOS (6 par page)
+  // 5. RADIOS (6 par page : LOGO + NOM)
   function openRadios() {
     radioPage = 0;
     renderRadios();
@@ -762,29 +963,29 @@
       const isCurrent = currentMedia && currentMedia.url === radio.url;
       const isThisLoading = isCurrent && isLoading;
       const isThisPlaying = isCurrent && !audio.paused && !isLoading;
+      const color = radio.couleur || '#1d4ed8';
 
       const btn = document.createElement('button');
-      btn.className = 'tile' + (isThisLoading ? ' loading' : (isThisPlaying ? ' playing' : ''));
-      btn.style.borderLeftColor = radio.couleur || '#1d4ed8';
+      btn.className = 'tile radio-tile' + (isThisLoading ? ' loading' : (isThisPlaying ? ' playing' : ''));
+      btn.style.borderTopColor = color;
 
       let badgeHtml = '';
-      if (isThisLoading) {
-        badgeHtml = '<span class="badge-loading">⏳ CHARGEMENT...</span>';
-      } else if (isThisPlaying) {
-        badgeHtml = '<span class="badge-playing">EN COURS</span>';
-      }
+      if (isThisLoading) badgeHtml = '<span class="badge-loading">⏳ CHARGEMENT...</span>';
+      else if (isThisPlaying) badgeHtml = '<span class="badge-playing">EN COURS</span>';
+
+      const logoHtml = radio.logo
+        ? `<img class="radio-logo" src="${radio.logo}" alt="${radio.nom}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+           <div class="radio-fallback" style="display:none; background:${color};">📻</div>`
+        : `<div class="radio-fallback" style="background:${color};">📻</div>`;
 
       btn.innerHTML = `
         ${badgeHtml}
+        <div class="radio-logo-wrap">${logoHtml}</div>
         <div class="tile-title">${radio.nom}</div>
-        <div class="tile-sub">${radio.sousTitre || 'Radio en direct'}</div>
       `;
       btn.onclick = () => {
-        if (isThisPlaying || isThisLoading) {
-          stopAudio();
-        } else {
-          playMedia({ type: 'radio', url: radio.url, title: radio.nom, sub: 'Radio en direct' });
-        }
+        if (isThisPlaying || isThisLoading) stopAudio();
+        else playMedia({ type: 'radio', url: radio.url, title: radio.nom, sub: 'Radio en direct' });
       };
       grid.appendChild(btn);
     });
@@ -799,7 +1000,7 @@
     renderRadios();
   }
 
-  // 6. PODCASTS (4 par page)
+  // 6. MES PODCASTS (6 par page + case Découvrir)
   function openPodcasts() {
     podcastPage = 0;
     renderPodcasts();
@@ -807,22 +1008,36 @@
   }
 
   function renderPodcasts() {
-    const totalPages = Math.max(1, Math.ceil(config.podcasts.length / PODCASTS_PER_PAGE));
+    const allItems = [
+      ...getAllMyPodcasts().map(p => ({ ...p, isDiscoverBtn: false })),
+      { isDiscoverBtn: true }
+    ];
+    const totalPages = Math.max(1, Math.ceil(allItems.length / PODCASTS_PER_PAGE));
     const start = podcastPage * PODCASTS_PER_PAGE;
-    const items = config.podcasts.slice(start, start + PODCASTS_PER_PAGE);
+    const items = allItems.slice(start, start + PODCASTS_PER_PAGE);
 
     const grid = document.getElementById('podcasts-grid');
     grid.innerHTML = '';
 
-    items.forEach(pod => {
+    items.forEach(item => {
       const btn = document.createElement('button');
-      btn.className = 'tile';
-      btn.style.borderLeftColor = pod.couleur || '#15803d';
-      btn.innerHTML = `
-        <div class="tile-title">${pod.nom}</div>
-        <div class="tile-sub">${pod.chaine || 'Podcast'}</div>
-      `;
-      btn.onclick = () => openEpisodes(pod);
+      if (item.isDiscoverBtn) {
+        btn.className = 'tile tile-discover';
+        btn.innerHTML = `
+          <div class="theme-icon">✨</div>
+          <div class="tile-title">Découvrir d'autres podcasts</div>
+          <div class="tile-sub">Parcourir par thèmes</div>
+        `;
+        btn.onclick = openDiscoverThemes;
+      } else {
+        btn.className = 'tile';
+        btn.style.borderLeftColor = item.couleur || '#15803d';
+        btn.innerHTML = `
+          <div class="tile-title">${item.nom}</div>
+          <div class="tile-sub">${item.chaine || 'Podcast'}</div>
+        `;
+        btn.onclick = () => openEpisodes(item, 'podcasts');
+      }
       grid.appendChild(btn);
     });
 
@@ -836,51 +1051,202 @@
     renderPodcasts();
   }
 
-  // 7. ÉPISODES D'UN PODCAST (affichage instantané via cache + mise à jour rapide)
-  async function openEpisodes(podcast) {
+  // 7. DÉCOUVRIR (Option 1 : Apple Podcasts par thèmes)
+  function openDiscoverThemes() {
+    const grid = document.getElementById('themes-grid');
+    grid.innerHTML = '';
+
+    DISCOVER_THEMES.forEach(theme => {
+      const btn = document.createElement('button');
+      btn.className = 'tile theme-tile';
+      btn.style.borderTopColor = theme.couleur;
+      btn.innerHTML = `
+        <div class="theme-icon">${theme.icon}</div>
+        <div class="tile-title">${theme.nom}</div>
+      `;
+      btn.onclick = () => openDiscoverTheme(theme);
+      grid.appendChild(btn);
+    });
+
+    showView('discover-themes', '✨ Choisir un thème', '⬅️ PODCASTS');
+  }
+
+  async function openDiscoverTheme(theme) {
+    currentTheme = theme;
+    discoverPage = 0;
+    discoveredPodcasts = [];
+    showView('discover-list', '✨ ' + theme.nom, '⬅️ THÈMES');
+
+    const grid = document.getElementById('discover-grid');
+    grid.innerHTML = '<div class="status-msg" style="grid-column: 1 / -1; grid-row: 1 / -1;">⏳ Recherche des émissions...</div>';
+    document.getElementById('disc-page-info').textContent = '...';
+    document.getElementById('disc-prev').disabled = true;
+    document.getElementById('disc-next').disabled = true;
+
+    try {
+      const url = 'https://itunes.apple.com/search?media=podcast&country=FR&limit=18&term=' + encodeURIComponent(theme.query);
+      const res = await fetchWithTimeout(url, 10000);
+      const data = await res.json();
+      discoveredPodcasts = (data.results || [])
+        .filter(item => item.feedUrl)
+        .map(item => ({
+          nom: item.collectionName,
+          chaine: item.artistName || theme.nom,
+          rss: item.feedUrl,
+          logo: item.artworkUrl600 || item.artworkUrl100 || '',
+          couleur: theme.couleur
+        }));
+
+      if (discoveredPodcasts.length === 0) {
+        grid.innerHTML = '<div class="status-msg" style="grid-column: 1 / -1; grid-row: 1 / -1;">Aucune émission trouvée.</div>';
+      } else {
+        renderDiscoverList();
+      }
+    } catch (e) {
+      grid.innerHTML = '<div class="status-msg" style="grid-column: 1 / -1; grid-row: 1 / -1;">Impossible de charger la bibliothèque.<br>Vérifiez le Wi-Fi.</div>';
+    }
+  }
+
+  function renderDiscoverList() {
+    const totalPages = Math.max(1, Math.ceil(discoveredPodcasts.length / DISCOVER_PER_PAGE));
+    const start = discoverPage * DISCOVER_PER_PAGE;
+    const items = discoveredPodcasts.slice(start, start + DISCOVER_PER_PAGE);
+
+    const grid = document.getElementById('discover-grid');
+    grid.innerHTML = '';
+
+    items.forEach(pod => {
+      const btn = document.createElement('button');
+      btn.className = 'tile radio-tile';
+      btn.style.borderTopColor = pod.couleur || '#6d28d9';
+
+      const logoHtml = pod.logo
+        ? `<img class="radio-logo" src="${pod.logo}" alt="${pod.nom}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+           <div class="radio-fallback" style="display:none; background:${pod.couleur};">🎙️</div>`
+        : `<div class="radio-fallback" style="background:${pod.couleur};">🎙️</div>`;
+
+      btn.innerHTML = `
+        <div class="radio-logo-wrap">${logoHtml}</div>
+        <div class="tile-title">${pod.nom}</div>
+        <div class="tile-sub">${pod.chaine}</div>
+      `;
+      btn.onclick = () => openEpisodes(pod, 'discover-list');
+      grid.appendChild(btn);
+    });
+
+    document.getElementById('disc-page-info').textContent = `Page ${discoverPage + 1} / ${totalPages}`;
+    document.getElementById('disc-prev').disabled = (discoverPage === 0);
+    document.getElementById('disc-next').disabled = (discoverPage >= totalPages - 1);
+  }
+
+  function changeDiscoverPage(delta) {
+    discoverPage += delta;
+    renderDiscoverList();
+  }
+
+  // 8. ÉPISODES D'UN PODCAST (CHARGEMENT PROGRESSIF EN 2 TEMPS)
+  async function openEpisodes(podcast, sourceView = 'podcasts') {
     currentPodcast = podcast;
+    episodesSourceView = sourceView;
     episodePage = 0;
-    showView('episodes', podcast.nom, '⬅️ PODCASTS');
+    isFetchingMoreEpisodes = false;
+
+    const backLabel = sourceView === 'discover-list' ? '⬅️ BIBLIOTHÈQUE' : '⬅️ PODCASTS';
+    showView('episodes', podcast.nom, backLabel);
 
     const cached = getCachedPodcast(podcast.rss);
     if (cached && cached.episodes && cached.episodes.length > 0) {
-      // Affichage immédiat depuis la mémoire de la tablette
       currentEpisodes = cached.episodes;
       renderEpisodes();
 
-      // Si le cache a plus de 2 heures, on rafraîchit discrètement en arrière-plan
-      if (Date.now() - cached.ts >= CACHE_TTL_MS) {
-        fetchRssEpisodes(podcast.rss).then(fresh => {
-          if (fresh.length > 0 && currentPodcast && currentPodcast.rss === podcast.rss) {
-            currentEpisodes = fresh;
+      // Si le cache est complet et récent, on ne recharge rien
+      if (cached.isFull && Date.now() - cached.ts < CACHE_TTL_MS) return;
+
+      // Sinon, on complète silencieusement en arrière-plan
+      isFetchingMoreEpisodes = true;
+      renderEpisodes();
+      fetchFullXmlRss(podcast.rss).then(fullEps => {
+        isFetchingMoreEpisodes = false;
+        if (fullEps.length > 0) {
+          saveCachedPodcast(podcast.rss, fullEps, true);
+          if (currentPodcast && currentPodcast.rss === podcast.rss) {
+            currentEpisodes = fullEps;
             renderEpisodes();
           }
-        }).catch(() => {});
-      }
+        }
+      }).catch(() => {
+        isFetchingMoreEpisodes = false;
+        if (currentView === 'episodes') renderEpisodes();
+      });
       return;
     }
 
-    // Premier chargement (aucun cache encore)
+    // Aucun cache : on lance EN PARALLÈLE le chargement rapide (10 ép.) ET le chargement complet (30 ép.)
     currentEpisodes = [];
     const container = document.getElementById('episodes-container');
-    container.innerHTML = '<div class="status-msg">⏳ Chargement des épisodes...</div>';
+    container.innerHTML = '<div class="status-msg">⏳ Chargement des derniers épisodes...</div>';
     document.getElementById('ep-page-info').textContent = '...';
     document.getElementById('ep-prev').disabled = true;
     document.getElementById('ep-next').disabled = true;
 
-    try {
-      const episodes = await fetchRssEpisodes(podcast.rss);
-      if (currentPodcast && currentPodcast.rss !== podcast.rss) return;
-      currentEpisodes = episodes;
-      if (currentEpisodes.length === 0) {
-        container.innerHTML = '<div class="status-msg">Aucun épisode trouvé pour le moment.</div>';
-      } else {
+    let fullArrived = false;
+
+    // Temps 1 : rapide (rss2json) pour afficher immédiatement les derniers épisodes
+    fetchFastRss(podcast.rss).then(fastEps => {
+      if (fullArrived || !fastEps || fastEps.length === 0) return;
+      saveCachedPodcast(podcast.rss, fastEps, false);
+      if (currentPodcast && currentPodcast.rss === podcast.rss && currentEpisodes.length === 0) {
+        currentEpisodes = fastEps;
+        isFetchingMoreEpisodes = true;
         renderEpisodes();
       }
-    } catch (err) {
-      if (currentPodcast && currentPodcast.rss !== podcast.rss) return;
-      container.innerHTML = '<div class="status-msg">Impossible de charger les épisodes.<br>Vérifiez la connexion Wi-Fi.</div>';
-    }
+    }).catch(() => {});
+
+    // Temps 2 : complet (XML) en arrière-plan pour charger jusqu'à 10 pages
+    fetchFullXmlRss(podcast.rss).then(fullEps => {
+      fullArrived = true;
+      isFetchingMoreEpisodes = false;
+      if (fullEps && fullEps.length > 0) {
+        saveCachedPodcast(podcast.rss, fullEps, true);
+        if (currentPodcast && currentPodcast.rss === podcast.rss) {
+          currentEpisodes = fullEps;
+          renderEpisodes();
+        }
+      } else if (currentPodcast && currentPodcast.rss === podcast.rss && currentEpisodes.length === 0) {
+        container.innerHTML = '<div class="status-msg">Aucun épisode trouvé pour le moment.</div>';
+      } else if (currentView === 'episodes') {
+        renderEpisodes();
+      }
+    }).catch(() => {
+      isFetchingMoreEpisodes = false;
+      if (currentPodcast && currentPodcast.rss === podcast.rss && currentEpisodes.length === 0) {
+        container.innerHTML = '<div class="status-msg">Impossible de charger les épisodes.<br>Vérifiez la connexion Wi-Fi.</div>';
+      } else if (currentView === 'episodes') {
+        renderEpisodes();
+      }
+    });
+  }
+
+  function fetchWithTimeout(url, ms = 14000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+  }
+
+  async function fetchFastRss(rssUrl) {
+    const res = await fetchWithTimeout('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl), 6000);
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (data.status !== 'ok' || !data.items) return [];
+    return data.items
+      .filter(item => item.enclosure && item.enclosure.link)
+      .slice(0, MAX_EPISODES)
+      .map(item => ({
+        title: item.title,
+        date: formatDate(item.pubDate),
+        duration: formatDuration(item.enclosure.duration),
+        url: item.enclosure.link
+      }));
   }
 
   function parseXmlEpisodes(xmlText) {
@@ -898,63 +1264,21 @@
     }).filter(ep => ep.url);
   }
 
-  function fetchWithTimeout(url, ms = 9000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
-    return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
-  }
+  async function fetchFullXmlRss(rssUrl) {
+    const proxies = [
+      'https://corsproxy.io/?' + encodeURIComponent(rssUrl),
+      'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(rssUrl),
+      'https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl)
+    ];
 
-  function fetchRssEpisodes(rssUrl) {
-    // Évite de lancer 2 fois le même téléchargement en parallèle
-    if (inflightFetches[rssUrl]) return inflightFetches[rssUrl];
-
-    const task = (async () => {
-      const proxies = [
-        'https://corsproxy.io/?' + encodeURIComponent(rssUrl),
-        'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(rssUrl),
-        'https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl)
-      ];
-
-      // Course entre les 3 relais : le plus rapide gagne immédiatement
-      try {
-        const episodes = await Promise.any(proxies.map(async (proxyUrl) => {
-          const res = await fetchWithTimeout(proxyUrl, 9000);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const xmlText = await res.text();
-          const parsed = parseXmlEpisodes(xmlText);
-          if (parsed.length === 0) throw new Error('Vide');
-          return parsed;
-        }));
-        saveCachedPodcast(rssUrl, episodes);
-        return episodes;
-      } catch (e) {}
-
-      // Secours : rss2json
-      const resFallback = await fetchWithTimeout('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl), 9000);
-      if (resFallback.ok) {
-        const data = await resFallback.json();
-        if (data.status === 'ok' && data.items && data.items.length > 0) {
-          const episodes = data.items
-            .filter(item => item.enclosure && item.enclosure.link)
-            .slice(0, MAX_EPISODES)
-            .map(item => ({
-              title: item.title,
-              date: formatDate(item.pubDate),
-              duration: formatDuration(item.enclosure.duration),
-              url: item.enclosure.link
-            }));
-          if (episodes.length > 0) saveCachedPodcast(rssUrl, episodes);
-          return episodes;
-        }
-      }
-
-      return [];
-    })().finally(() => {
-      delete inflightFetches[rssUrl];
-    });
-
-    inflightFetches[rssUrl] = task;
-    return task;
+    return Promise.any(proxies.map(async (proxyUrl) => {
+      const res = await fetchWithTimeout(proxyUrl, 15000);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const xmlText = await res.text();
+      const parsed = parseXmlEpisodes(xmlText);
+      if (parsed.length === 0) throw new Error('Vide');
+      return parsed;
+    }));
   }
 
   function formatDuration(raw) {
@@ -965,11 +1289,8 @@
     let totalSeconds = 0;
     if (str.includes(':')) {
       const parts = str.split(':').map(n => parseInt(n, 10) || 0);
-      if (parts.length === 3) {
-        totalSeconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
-      } else if (parts.length === 2) {
-        totalSeconds = parts[0] * 60 + parts[1];
-      }
+      if (parts.length === 3) totalSeconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+      else if (parts.length === 2) totalSeconds = parts[0] * 60 + parts[1];
     } else {
       totalSeconds = parseInt(str, 10) || 0;
     }
@@ -978,9 +1299,7 @@
     const hours = Math.floor(totalSeconds / 3600);
     const mins = Math.round((totalSeconds % 3600) / 60);
 
-    if (hours > 0) {
-      return mins > 0 ? `${hours} h ${String(mins).padStart(2, '0')} min` : `${hours} h`;
-    }
+    if (hours > 0) return mins > 0 ? `${hours} h ${String(mins).padStart(2, '0')} min` : `${hours} h`;
     return `${Math.max(1, mins)} min`;
   }
 
@@ -1014,11 +1333,8 @@
 
       const durationHtml = ep.duration ? ` • <span class="ep-duration">⏱️ ${ep.duration}</span>` : '';
       let statusHtml = '';
-      if (isDone) {
-        statusHtml = ' • <span class="ep-done">✅ Déjà écouté</span>';
-      } else if (savedTime > 30) {
-        statusHtml = ' • Reprise enregistrée';
-      }
+      if (isDone) statusHtml = ' • <span class="ep-done">✅ Déjà écouté</span>';
+      else if (savedTime > 30) statusHtml = ' • Reprise enregistrée';
 
       let actionLabel = '▶️ ÉCOUTER';
       if (isThisLoading) actionLabel = '⏳ CHARGEMENT...';
@@ -1054,7 +1370,8 @@
       container.appendChild(card);
     });
 
-    document.getElementById('ep-page-info').textContent = `Page ${episodePage + 1} / ${totalPages}`;
+    const moreHint = isFetchingMoreEpisodes ? ' (suite en cours...)' : '';
+    document.getElementById('ep-page-info').textContent = `Page ${episodePage + 1} / ${totalPages}${moreHint}`;
     document.getElementById('ep-prev').disabled = (episodePage === 0);
     document.getElementById('ep-next').disabled = (episodePage >= totalPages - 1);
   }
@@ -1064,7 +1381,7 @@
     renderEpisodes();
   }
 
-  // 8. LECTEUR AUDIO
+  // 9. LECTEUR AUDIO
   function playMedia(media) {
     const isSame = currentMedia && currentMedia.url === media.url;
     currentMedia = media;
@@ -1099,19 +1416,14 @@
   function stopAudio() {
     isLoading = false;
     audio.pause();
-    if (currentMedia && currentMedia.type === 'radio') {
-      audio.src = '';
-    }
+    if (currentMedia && currentMedia.type === 'radio') audio.src = '';
     updatePlayerUI();
   }
 
   function togglePlayStop() {
     if (!currentMedia) return;
-    if (!audio.paused || isLoading) {
-      stopAudio();
-    } else {
-      playMedia(currentMedia);
-    }
+    if (!audio.paused || isLoading) stopAudio();
+    else playMedia(currentMedia);
   }
 
   function seekAudio(seconds) {
@@ -1181,17 +1493,8 @@
       updatePlayerUI();
     }
   });
-
-  audio.addEventListener('playing', () => {
-    isLoading = false;
-    updatePlayerUI();
-  });
-
-  audio.addEventListener('pause', () => {
-    isLoading = false;
-    updatePlayerUI();
-  });
-
+  audio.addEventListener('playing', () => { isLoading = false; updatePlayerUI(); });
+  audio.addEventListener('pause', () => { isLoading = false; updatePlayerUI(); });
   audio.addEventListener('error', () => {
     if (!currentMedia || !audio.src) return;
     isLoading = false;
@@ -1216,29 +1519,17 @@
 
   audio.addEventListener('ended', () => {
     isLoading = false;
-    if (currentMedia && currentMedia.type === 'podcast') {
-      markEpisodeAsDone(currentMedia.url);
-    }
+    if (currentMedia && currentMedia.type === 'podcast') markEpisodeAsDone(currentMedia.url);
     updatePlayerUI();
   });
 
-  // 9. ASSISTANCE & VEILLE
-  function openHelp() {
-    showView('help', '🆘 Assistance', '⬅️ ACCUEIL');
-  }
+  // 10. ASSISTANCE & VEILLE
+  function openHelp() { showView('help', '🆘 Assistance', '⬅️ ACCUEIL'); }
+  function launchAssistance() { window.location.href = config.assistanceUrl; }
+  function enterSleep() { document.getElementById('sleep-overlay').classList.add('active'); }
+  function exitSleep() { document.getElementById('sleep-overlay').classList.remove('active'); }
 
-  function launchAssistance() {
-    window.location.href = config.assistanceUrl;
-  }
-
-  function enterSleep() {
-    document.getElementById('sleep-overlay').classList.add('active');
-  }
-  function exitSleep() {
-    document.getElementById('sleep-overlay').classList.remove('active');
-  }
-
-  // Démarrage : charge la config puis précharge discrètement les podcasts
+  // Démarrage
   loadConfig().then(() => {
     setTimeout(preloadAllPodcasts, 1500);
   });
