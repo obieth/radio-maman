@@ -3,31 +3,31 @@
   "radios": [
     {
       "nom": "Radio Dreyeckland",
-      "sousTitre": "Alsace",
+      "logo": "logos/dreyeckland.png",
       "url": "https://stream.rcs.revma.com/1vm371agkzzuv.mp3",
       "couleur": "#d32f2f"
     },
     {
       "nom": "France Musique",
-      "sousTitre": "Classique & Jazz",
+      "logo": "logos/france-musique.png",
       "url": "https://icecast.radiofrance.fr/francemusique-midfi.mp3",
       "couleur": "#8e24aa"
     },
     {
       "nom": "France Inter",
-      "sousTitre": "Radio France",
+      "logo": "logos/france-inter.png",
       "url": "https://icecast.radiofrance.fr/franceinter-midfi.mp3",
       "couleur": "#c2185b"
     },
     {
       "nom": "Europe 1",
-      "sousTitre": "Actualités & Débats",
+      "logo": "logos/europe1.png",
       "url": "https://stream.europe1.fr/europe1.mp3",
       "couleur": "#1565c0"
     },
     {
       "nom": "France Culture",
-      "sousTitre": "Radio France (Page 2)",
+      "logo": "logos/france-culture.png",
       "url": "https://icecast.radiofrance.fr/franceculture-midfi.mp3",
       "couleur": "#4527a0"
     }
