@@ -1,5 +1,5 @@
 {
-  "assistanceUrl": "intent://#Intent;package=com.carriez.flutter_hbb;end",
+  "assistanceUrl": "intent:#Intent;launchFlags=0x10000000;component=com.carriez.flutter_hbb/.MainActivity;end",
   "radios": [
     {
       "nom": "Radio Dreyeckland",
