@@ -126,19 +126,6 @@
     }
     .btn-sleep:active { background: #cbd5e0; }
 
-    .btn-exit {
-      font-size: 0.95rem;
-      font-weight: 700;
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      color: var(--muted);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-exit:active { background: #e2e8f0; }
-
     /* CONTENU PRINCIPAL */
     main {
       flex: 1;
@@ -638,7 +625,6 @@
     <div class="header-right">
       <button id="btn-fav" class="btn-fav hidden" onclick="toggleFavoritePodcast()">⭐ Ajouter à mes podcasts</button>
       <button class="btn-sleep" onclick="enterSleep()">🌙 Veille écran</button>
-      <button class="btn-exit" onclick="exitToAndroid()">⚙️ Android</button>
     </div>
   </header>
 
@@ -1559,21 +1545,11 @@
     updatePlayerUI();
   });
 
-  // 10. ASSISTANCE, VEILLE & SORTIE ANDROID
+  // 10. ASSISTANCE & VEILLE
   function openHelp() { showView('help', '🆘 Assistance', '⬅️ ACCUEIL'); }
   function launchAssistance() { window.location.href = config.assistanceUrl; }
   function enterSleep() { document.getElementById('sleep-overlay').classList.add('active'); }
   function exitSleep() { document.getElementById('sleep-overlay').classList.remove('active'); }
-
-  function exitToAndroid() {
-    if (!confirm("Voulez-vous quitter pour aller sur l'écran Android ?")) return;
-    stopAudio();
-    if (typeof fully !== 'undefined' && typeof fully.exit === 'function') {
-      fully.exit();
-    } else {
-      window.location.href = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;end";
-    }
-  }
 
   // Démarrage
   loadConfig().then(() => {
