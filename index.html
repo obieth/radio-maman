@@ -118,6 +118,41 @@
       flex-shrink: 0;
     }
 
+    /* PASTILLE BATTERIE (OPTION 1) */
+    .bat-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      min-height: 68px;
+      border-radius: 14px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      border: 3px solid #16a34a;
+      background: #dcfce7;
+      color: #14532d;
+      white-space: nowrap;
+    }
+    .bat-pill.bat-mid {
+      border-color: #d97706;
+      background: #fef3c7;
+      color: #78350f;
+    }
+    .bat-pill.bat-low {
+      border-color: #dc2626;
+      background: #fee2e2;
+      color: #7f1d1d;
+    }
+    .bat-pill.bat-chg {
+      border-color: #2563eb;
+      background: #dbeafe;
+      color: #1e3a8a;
+    }
+    .bat-svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
     .btn-fav {
       font-size: 1.25rem;
       font-weight: 800;
@@ -711,6 +746,14 @@
     <div id="header-title" class="header-title">Bonjour</div>
     <div class="header-right">
       <button id="btn-fav" class="btn-fav hidden" onclick="toggleFavoritePodcast()">⭐ Ajouter</button>
+      <div id="battery-pill" class="bat-pill hidden" aria-label="Niveau de batterie">
+        <svg class="bat-svg" width="38" height="22" viewBox="0 0 38 22">
+          <rect x="1.5" y="1.5" width="31" height="19" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <rect id="bat-fill" x="4.5" y="4.5" width="25" height="13" rx="1.5" fill="currentColor"/>
+          <rect x="33.5" y="6.5" width="3.5" height="9" rx="1" fill="currentColor"/>
+        </svg>
+        <span id="bat-text">--%</span>
+      </div>
       <button class="btn-sleep" onclick="enterSleep()">🌙 Veille écran</button>
     </div>
   </header>
@@ -897,7 +940,7 @@
     return false;
   }
 
-  // DÉTECTION FULLY KIOSK
+  // DÉTECTION FULLY KIOSK & BATTERIE (OPTION 1)
   function hasFullyVolume() {
     return typeof window.fully !== 'undefined' && typeof window.fully.setAudioVolume === 'function';
   }
@@ -914,6 +957,57 @@
     }
     document.getElementById('vol-label').textContent = Math.round(audio.volume * 100) + '%';
   }
+
+  function renderBatteryUI(levelPct, isCharging) {
+    const pill = document.getElementById('battery-pill');
+    const textEl = document.getElementById('bat-text');
+    const fillEl = document.getElementById('bat-fill');
+    if (typeof levelPct !== 'number' || isNaN(levelPct)) return;
+
+    const pct = Math.max(0, Math.min(100, Math.round(levelPct)));
+    pill.classList.remove('hidden', 'bat-mid', 'bat-low', 'bat-chg');
+
+    if (isCharging) {
+      pill.classList.add('bat-chg');
+      textEl.textContent = `⚡ ${pct}%`;
+    } else {
+      textEl.textContent = `${pct}%`;
+      if (pct <= 20) pill.classList.add('bat-low');
+      else if (pct <= 40) pill.classList.add('bat-mid');
+    }
+
+    const fillWidth = Math.max(2, Math.round((pct / 100) * 25));
+    fillEl.setAttribute('width', String(fillWidth));
+  }
+
+  function updateBattery() {
+    if (typeof window.fully !== 'undefined' && typeof window.fully.getBatteryLevel === 'function') {
+      try {
+        const lvl = window.fully.getBatteryLevel();
+        const plugged = typeof window.fully.isPlugged === 'function' ? !!window.fully.isPlugged() : false;
+        if (typeof lvl === 'number' && lvl >= 0) {
+          renderBatteryUI(lvl, plugged);
+          return;
+        }
+      } catch (e) {}
+    }
+
+    if (navigator.getBattery) {
+      navigator.getBattery().then(bat => {
+        renderBatteryUI(bat.level * 100, bat.charging);
+      }).catch(() => {});
+    }
+  }
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then(bat => {
+      const onBatChange = () => renderBatteryUI(bat.level * 100, bat.charging);
+      onBatChange();
+      bat.addEventListener('levelchange', onBatChange);
+      bat.addEventListener('chargingchange', onBatChange);
+    }).catch(() => {});
+  }
+  setInterval(updateBattery, 30000);
 
   // 1. CONFIG & PODCASTS FAVORIS
   async function loadConfig() {
@@ -1515,9 +1609,7 @@
   async function fetchFullEpisodes(podcast) {
     const rssUrl = podcast.rss;
     const attempts = [
-      // 1. API Apple Podcasts (la plus fiable, sans proxy, jusqu'à 100 épisodes)
       () => fetchAppleEpisodes(podcast),
-      // 2. Lecture directe du flux RSS (si le serveur autorise CORS)
       async () => {
         const res = await fetchWithTimeout(rssUrl, 8000);
         if (!res.ok) throw new Error('Direct HTTP ' + res.status);
@@ -1525,7 +1617,6 @@
         if (parsed.length === 0) throw new Error('Direct vide');
         return parsed;
       },
-      // 3. Proxies de secours
       async () => {
         const res = await fetchWithTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl), 12000);
         if (!res.ok) throw new Error('AllOrigins HTTP ' + res.status);
@@ -1675,7 +1766,6 @@
       return;
     }
 
-    // Débloque 4 pages supplémentaires déjà chargées en mémoire
     if (maxAvailablePages > totalVisiblePages) {
       lastLoadMoreFailed = false;
       visiblePagesLimit += PAGES_PER_BATCH;
@@ -1684,7 +1774,6 @@
       return;
     }
 
-    // Sinon, relance la récupération complète
     if (!fullFeedLoaded && currentPodcast && !isFetchingMoreEpisodes) {
       isFetchingMoreEpisodes = true;
       lastLoadMoreFailed = false;
@@ -1899,6 +1988,7 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       syncVolumeUI();
+      updateBattery();
       if (userStopped && !audio.paused) {
         audio.pause();
         updatePlayerUI();
@@ -1996,6 +2086,7 @@
 
   // Démarrage
   syncVolumeUI();
+  updateBattery();
   loadConfig().then(() => {
     setTimeout(preloadAllPodcasts, 1500);
   });
