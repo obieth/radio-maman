@@ -830,9 +830,9 @@
   const DISCOVER_PER_PAGE = 6;
   const EPISODES_PER_PAGE = 3;
   const PAGES_PER_BATCH = 4; // 4 pages (12 épisodes) ajoutées à chaque clic
-  const MAX_EPISODES_STORED = 300; // jusqu'à 100 pages en mémoire
+  const MAX_EPISODES_STORED = 200;
   const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
-  const CACHE_PREFIX = 'rss_cache_v4_';
+  const CACHE_PREFIX = 'rss_cache_v5_';
   const LOGO_CACHE_PREFIX = 'radio_logo_v1_';
   const SAVED_PODCASTS_KEY = 'saved_user_podcasts_v1';
   const DOUBLE_TAP_MS = 600;
@@ -872,6 +872,7 @@
   let episodePage = 0;
   let visiblePagesLimit = PAGES_PER_BATCH;
   let fullFeedLoaded = false;
+  let lastLoadMoreFailed = false;
   let currentPodcast = null;
   let currentEpisodes = [];
   let episodesSourceView = 'podcasts';
@@ -981,6 +982,7 @@
         nom: currentPodcast.nom,
         chaine: currentPodcast.chaine || 'Podcast',
         rss: currentPodcast.rss,
+        itunesId: currentPodcast.itunesId || null,
         logo: currentPodcast.logo || '',
         couleur: currentPodcast.couleur || '#6d28d9'
       });
@@ -1016,7 +1018,7 @@
       const isFresh = cached && cached.isFull && (Date.now() - cached.ts < CACHE_TTL_MS);
       if (!isFresh) {
         setTimeout(() => {
-          fetchFullXmlRss(pod.rss).then(eps => {
+          fetchFullEpisodes(pod).then(eps => {
             if (eps.length > 0) saveCachedPodcast(pod.rss, eps, true);
           }).catch(() => {});
         }, idx * 900);
@@ -1296,6 +1298,7 @@
           nom: item.collectionName,
           chaine: item.artistName || theme.nom,
           rss: item.feedUrl,
+          itunesId: item.collectionId || null,
           logo: item.artworkUrl600 || item.artworkUrl100 || '',
           couleur: theme.couleur
         }));
@@ -1347,13 +1350,14 @@
     renderDiscoverList();
   }
 
-  // 8. ÉPISODES D'UN PODCAST (TRANCHES DE 4 PAGES + BOUTON CHARGER PLUS)
+  // 8. ÉPISODES D'UN PODCAST (API APPLE PODCASTS + RSS DIRECT + PROXIES)
   async function openEpisodes(podcast, sourceView = 'podcasts') {
     currentPodcast = podcast;
     episodesSourceView = sourceView;
     episodePage = 0;
     visiblePagesLimit = PAGES_PER_BATCH;
     fullFeedLoaded = false;
+    lastLoadMoreFailed = false;
     isFetchingMoreEpisodes = false;
 
     const backLabel = sourceView === 'discover-list' ? '⬅️ BIBLIOTHÈQUE' : '⬅️ PODCASTS';
@@ -1369,7 +1373,7 @@
 
       isFetchingMoreEpisodes = true;
       renderEpisodes();
-      fetchFullXmlRss(podcast.rss).then(fullEps => {
+      fetchFullEpisodes(podcast).then(fullEps => {
         isFetchingMoreEpisodes = false;
         if (fullEps.length > 0) {
           fullFeedLoaded = true;
@@ -1409,8 +1413,8 @@
       }
     }).catch(() => {});
 
-    // Temps 2 : complet (jusqu'à 300 épisodes en arrière-plan)
-    fetchFullXmlRss(podcast.rss).then(fullEps => {
+    // Temps 2 : complet (Apple Podcasts API + RSS direct + proxies)
+    fetchFullEpisodes(podcast).then(fullEps => {
       fullArrived = true;
       isFetchingMoreEpisodes = false;
       if (fullEps && fullEps.length > 0) {
@@ -1435,7 +1439,7 @@
     });
   }
 
-  function fetchWithTimeout(url, ms = 14000) {
+  function fetchWithTimeout(url, ms = 12000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ms);
     return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
@@ -1457,6 +1461,42 @@
       }));
   }
 
+  // Récupération fiable jusqu'à 100 épisodes via l'API Apple Podcasts (sans proxy)
+  async function fetchAppleEpisodes(podcast) {
+    let collectionId = podcast.itunesId || null;
+
+    if (!collectionId) {
+      const searchUrl = 'https://itunes.apple.com/search?media=podcast&country=FR&limit=5&term=' + encodeURIComponent(podcast.nom);
+      const searchRes = await fetchWithTimeout(searchUrl, 8000);
+      if (!searchRes.ok) throw new Error('Apple search HTTP ' + searchRes.status);
+      const searchData = await searchRes.json();
+      const results = searchData.results || [];
+      if (results.length === 0) throw new Error('Apple introuvable');
+
+      const normRss = (podcast.rss || '').replace(/^https?:\/\//, '').replace(/\/$/, '').toLowerCase();
+      const exactMatch = results.find(r => r.feedUrl && r.feedUrl.replace(/^https?:\/\//, '').replace(/\/$/, '').toLowerCase() === normRss);
+      const chosen = exactMatch || results[0];
+      collectionId = chosen.collectionId;
+      podcast.itunesId = collectionId;
+    }
+
+    const lookupUrl = `https://itunes.apple.com/lookup?id=${collectionId}&country=FR&media=podcast&entity=podcastEpisode&limit=100`;
+    const lookupRes = await fetchWithTimeout(lookupUrl, 10000);
+    if (!lookupRes.ok) throw new Error('Apple lookup HTTP ' + lookupRes.status);
+    const lookupData = await lookupRes.json();
+    const episodes = (lookupData.results || [])
+      .filter(item => item.wrapperType === 'podcastEpisode' && item.episodeUrl)
+      .map(item => ({
+        title: item.trackName || 'Épisode',
+        date: formatDate(item.releaseDate),
+        duration: item.trackTimeMillis ? formatDuration(Math.round(item.trackTimeMillis / 1000)) : '',
+        url: item.episodeUrl
+      }));
+
+    if (episodes.length === 0) throw new Error('Apple vide');
+    return episodes;
+  }
+
   function parseXmlEpisodes(xmlText) {
     const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
     const items = Array.from(doc.querySelectorAll('item')).slice(0, MAX_EPISODES_STORED);
@@ -1472,38 +1512,37 @@
     }).filter(ep => ep.url);
   }
 
-  async function fetchFullXmlRss(rssUrl) {
+  async function fetchFullEpisodes(podcast) {
+    const rssUrl = podcast.rss;
     const attempts = [
+      // 1. API Apple Podcasts (la plus fiable, sans proxy, jusqu'à 100 épisodes)
+      () => fetchAppleEpisodes(podcast),
+      // 2. Lecture directe du flux RSS (si le serveur autorise CORS)
       async () => {
-        const res = await fetchWithTimeout('https://corsproxy.io/?' + encodeURIComponent(rssUrl), 14000);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.text();
+        const res = await fetchWithTimeout(rssUrl, 8000);
+        if (!res.ok) throw new Error('Direct HTTP ' + res.status);
+        const parsed = parseXmlEpisodes(await res.text());
+        if (parsed.length === 0) throw new Error('Direct vide');
+        return parsed;
+      },
+      // 3. Proxies de secours
+      async () => {
+        const res = await fetchWithTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl), 12000);
+        if (!res.ok) throw new Error('AllOrigins HTTP ' + res.status);
+        const parsed = parseXmlEpisodes(await res.text());
+        if (parsed.length === 0) throw new Error('AllOrigins vide');
+        return parsed;
       },
       async () => {
-        const res = await fetchWithTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl), 14000);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.text();
-      },
-      async () => {
-        const res = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(rssUrl), 14000);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.text();
-      },
-      async () => {
-        const res = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(rssUrl), 14000);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        if (!data || !data.contents) throw new Error('Vide');
-        return data.contents;
+        const res = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(rssUrl), 12000);
+        if (!res.ok) throw new Error('CodeTabs HTTP ' + res.status);
+        const parsed = parseXmlEpisodes(await res.text());
+        if (parsed.length === 0) throw new Error('CodeTabs vide');
+        return parsed;
       }
     ];
 
-    return Promise.any(attempts.map(async (fn) => {
-      const xmlText = await fn();
-      const parsed = parseXmlEpisodes(xmlText);
-      if (parsed.length === 0) throw new Error('Vide');
-      return parsed;
-    }));
+    return Promise.any(attempts.map(fn => fn()));
   }
 
   function formatDuration(raw) {
@@ -1606,7 +1645,13 @@
     if (isLastVisiblePage && canLoadMore) {
       nextBtn.classList.add('btn-load-more');
       nextBtn.disabled = isFetchingMoreEpisodes;
-      nextBtn.textContent = isFetchingMoreEpisodes ? '⏳ Chargement...' : '➕ Charger 4 pages de plus';
+      if (isFetchingMoreEpisodes) {
+        nextBtn.textContent = '⏳ Chargement...';
+      } else if (lastLoadMoreFailed) {
+        nextBtn.textContent = '❌ Réessayer (+4 pages)';
+      } else {
+        nextBtn.textContent = '➕ Charger 4 pages de plus';
+      }
     } else {
       nextBtn.classList.remove('btn-load-more');
       nextBtn.disabled = isLastVisiblePage;
@@ -1615,6 +1660,7 @@
   }
 
   function changeEpisodePage(delta) {
+    lastLoadMoreFailed = false;
     episodePage = Math.max(0, episodePage + delta);
     renderEpisodes();
   }
@@ -1629,35 +1675,36 @@
       return;
     }
 
-    // On est sur la dernière page affichée : on charge 4 pages de plus
+    // Débloque 4 pages supplémentaires déjà chargées en mémoire
     if (maxAvailablePages > totalVisiblePages) {
+      lastLoadMoreFailed = false;
       visiblePagesLimit += PAGES_PER_BATCH;
       episodePage++;
       renderEpisodes();
       return;
     }
 
-    // Si le flux complet n'avait pas encore pu être récupéré, on relance la récupération
+    // Sinon, relance la récupération complète
     if (!fullFeedLoaded && currentPodcast && !isFetchingMoreEpisodes) {
       isFetchingMoreEpisodes = true;
+      lastLoadMoreFailed = false;
       renderEpisodes();
-      fetchFullXmlRss(currentPodcast.rss).then(fullEps => {
+      fetchFullEpisodes(currentPodcast).then(fullEps => {
         isFetchingMoreEpisodes = false;
         fullFeedLoaded = true;
         if (fullEps && fullEps.length > 0) {
           saveCachedPodcast(currentPodcast.rss, fullEps, true);
-          if (currentPodcast) {
-            const hadMore = fullEps.length > currentEpisodes.length;
-            currentEpisodes = fullEps;
-            if (hadMore) {
-              visiblePagesLimit += PAGES_PER_BATCH;
-              episodePage++;
-            }
+          const hadMore = fullEps.length > currentEpisodes.length;
+          currentEpisodes = fullEps;
+          if (hadMore) {
+            visiblePagesLimit += PAGES_PER_BATCH;
+            episodePage++;
           }
         }
         renderEpisodes();
       }).catch(() => {
         isFetchingMoreEpisodes = false;
+        lastLoadMoreFailed = true;
         renderEpisodes();
       });
     }
