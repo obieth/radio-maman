@@ -126,6 +126,19 @@
     }
     .btn-sleep:active { background: #cbd5e0; }
 
+    .btn-exit {
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-exit:active { background: #e2e8f0; }
+
     /* CONTENU PRINCIPAL */
     main {
       flex: 1;
@@ -625,6 +638,7 @@
     <div class="header-right">
       <button id="btn-fav" class="btn-fav hidden" onclick="toggleFavoritePodcast()">⭐ Ajouter à mes podcasts</button>
       <button class="btn-sleep" onclick="enterSleep()">🌙 Veille écran</button>
+      <button class="btn-exit" onclick="exitToAndroid()">⚙️ Android</button>
     </div>
   </header>
 
@@ -758,7 +772,7 @@
   ];
 
   const DEFAULT_CONFIG = {
-    assistanceUrl: "intent://#Intent;package=com.carriez.flutter_hbb;end",
+    assistanceUrl: "intent:#Intent;launchFlags=0x10000000;component=com.carriez.flutter_hbb/.MainActivity;end",
     radios: [
       { nom: "Radio Dreyeckland", logo: "logos/dreyeckland.png", url: "https://stream.rcs.revma.com/1vm371agkzzuv.mp3", couleur: "#d32f2f" },
       { nom: "France Musique", logo: "logos/france-musique.png", url: "https://icecast.radiofrance.fr/francemusique-midfi.mp3", couleur: "#8e24aa" },
@@ -782,7 +796,7 @@
   let episodePage = 0;
   let currentPodcast = null;
   let currentEpisodes = [];
-  let episodesSourceView = 'podcasts'; // 'podcasts' ou 'discover-list'
+  let episodesSourceView = 'podcasts';
   let currentTheme = null;
   let discoveredPodcasts = [];
   let isFetchingMoreEpisodes = false;
@@ -790,8 +804,9 @@
   const audio = document.getElementById('audio-player');
   let currentMedia = null;
   let isLoading = false;
+  let userStopped = true;
 
-  // 1. CONFIG & PODCASTS FAVORIS (Option 3)
+  // 1. CONFIG & PODCASTS FAVORIS
   async function loadConfig() {
     try {
       const resp = await fetch('config.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1051,7 +1066,7 @@
     renderPodcasts();
   }
 
-  // 7. DÉCOUVRIR (Option 1 : Apple Podcasts par thèmes)
+  // 7. DÉCOUVRIR (Apple Podcasts par thèmes)
   function openDiscoverThemes() {
     const grid = document.getElementById('themes-grid');
     grid.innerHTML = '';
@@ -1159,10 +1174,8 @@
       currentEpisodes = cached.episodes;
       renderEpisodes();
 
-      // Si le cache est complet et récent, on ne recharge rien
       if (cached.isFull && Date.now() - cached.ts < CACHE_TTL_MS) return;
 
-      // Sinon, on complète silencieusement en arrière-plan
       isFetchingMoreEpisodes = true;
       renderEpisodes();
       fetchFullXmlRss(podcast.rss).then(fullEps => {
@@ -1181,7 +1194,6 @@
       return;
     }
 
-    // Aucun cache : on lance EN PARALLÈLE le chargement rapide (10 ép.) ET le chargement complet (30 ép.)
     currentEpisodes = [];
     const container = document.getElementById('episodes-container');
     container.innerHTML = '<div class="status-msg">⏳ Chargement des derniers épisodes...</div>';
@@ -1191,7 +1203,7 @@
 
     let fullArrived = false;
 
-    // Temps 1 : rapide (rss2json) pour afficher immédiatement les derniers épisodes
+    // Temps 1 : rapide (10 derniers épisodes)
     fetchFastRss(podcast.rss).then(fastEps => {
       if (fullArrived || !fastEps || fastEps.length === 0) return;
       saveCachedPodcast(podcast.rss, fastEps, false);
@@ -1202,7 +1214,7 @@
       }
     }).catch(() => {});
 
-    // Temps 2 : complet (XML) en arrière-plan pour charger jusqu'à 10 pages
+    // Temps 2 : complet (jusqu'à 30 épisodes / 10 pages)
     fetchFullXmlRss(podcast.rss).then(fullEps => {
       fullArrived = true;
       isFetchingMoreEpisodes = false;
@@ -1354,9 +1366,7 @@
       `;
       card.onclick = () => {
         if (isThisPlaying || isThisLoading) {
-          audio.pause();
-          isLoading = false;
-          updatePlayerUI();
+          stopAudio();
         } else {
           playMedia({
             type: 'podcast',
@@ -1381,14 +1391,15 @@
     renderEpisodes();
   }
 
-  // 9. LECTEUR AUDIO
+  // 9. LECTEUR AUDIO (AVEC VERROU ANTI-REDÉMARRAGE AU RÉVEIL)
   function playMedia(media) {
     const isSame = currentMedia && currentMedia.url === media.url;
     currentMedia = media;
+    userStopped = false;
     isLoading = true;
     updatePlayerUI();
 
-    if (!isSame) {
+    if (!isSame || !audio.getAttribute('src')) {
       audio.src = media.url;
       if (media.type === 'podcast' && media.resumeTime > 10) {
         audio.onloadedmetadata = () => {
@@ -1410,13 +1421,21 @@
         title: media.title,
         artist: media.sub
       });
+      navigator.mediaSession.playbackState = 'playing';
     }
   }
 
   function stopAudio() {
+    userStopped = true;
     isLoading = false;
     audio.pause();
-    if (currentMedia && currentMedia.type === 'radio') audio.src = '';
+    if (currentMedia && currentMedia.type === 'radio') {
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = 'paused';
+    }
     updatePlayerUI();
   }
 
@@ -1487,8 +1506,24 @@
     if (currentView === 'episodes') renderEpisodes();
   }
 
+  // Bloque tout redémarrage automatique imposé par Android au réveil de l'écran
+  audio.addEventListener('play', () => {
+    if (userStopped) {
+      audio.pause();
+      isLoading = false;
+      updatePlayerUI();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && userStopped && !audio.paused) {
+      audio.pause();
+      updatePlayerUI();
+    }
+  });
+
   audio.addEventListener('waiting', () => {
-    if (currentMedia && !audio.paused) {
+    if (currentMedia && !audio.paused && !userStopped) {
       isLoading = true;
       updatePlayerUI();
     }
@@ -1496,7 +1531,7 @@
   audio.addEventListener('playing', () => { isLoading = false; updatePlayerUI(); });
   audio.addEventListener('pause', () => { isLoading = false; updatePlayerUI(); });
   audio.addEventListener('error', () => {
-    if (!currentMedia || !audio.src) return;
+    if (!currentMedia || !audio.getAttribute('src') || userStopped) return;
     isLoading = false;
     updatePlayerUI();
     document.getElementById('now-sub').textContent = 'Erreur de lecture, réessayez.';
@@ -1518,16 +1553,27 @@
   });
 
   audio.addEventListener('ended', () => {
+    userStopped = true;
     isLoading = false;
     if (currentMedia && currentMedia.type === 'podcast') markEpisodeAsDone(currentMedia.url);
     updatePlayerUI();
   });
 
-  // 10. ASSISTANCE & VEILLE
+  // 10. ASSISTANCE, VEILLE & SORTIE ANDROID
   function openHelp() { showView('help', '🆘 Assistance', '⬅️ ACCUEIL'); }
   function launchAssistance() { window.location.href = config.assistanceUrl; }
   function enterSleep() { document.getElementById('sleep-overlay').classList.add('active'); }
   function exitSleep() { document.getElementById('sleep-overlay').classList.remove('active'); }
+
+  function exitToAndroid() {
+    if (!confirm("Voulez-vous quitter pour aller sur l'écran Android ?")) return;
+    stopAudio();
+    if (typeof fully !== 'undefined' && typeof fully.exit === 'function') {
+      fully.exit();
+    } else {
+      window.location.href = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;end";
+    }
+  }
 
   // Démarrage
   loadConfig().then(() => {
