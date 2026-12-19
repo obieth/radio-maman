@@ -30,6 +30,36 @@
       "logo": "logos/france-culture.png",
       "url": "https://icecast.radiofrance.fr/franceculture-midfi.mp3",
       "couleur": "#4527a0"
+    },
+    {
+      "nom": "Radio Classique",
+      "logo": "logos/radio-classique.png",
+      "url": "https://radioclassique.ice.infomaniak.ch/radioclassique-high.mp3",
+      "couleur": "#b71c1c"
+    },
+    {
+      "nom": "France Musique - La Baroque",
+      "logo": "logos/france-musique-baroque.png",
+      "url": "https://icecast.radiofrance.fr/francemusiquebaroque-midfi.mp3",
+      "couleur": "#7b1fa2"
+    },
+    {
+      "nom": "France Musique - Opéra",
+      "logo": "logos/france-musique-opera.png",
+      "url": "https://icecast.radiofrance.fr/francemusiqueopera-midfi.mp3",
+      "couleur": "#ad1457"
+    },
+    {
+      "nom": "RTS Espace 2",
+      "logo": "logos/rts-espace2.png",
+      "url": "https://stream.srg-ssr.ch/m/espace-2/mp3_128",
+      "couleur": "#ef6c00"
+    },
+    {
+      "nom": "ICI Alsace",
+      "logo": "logos/ici-alsace.png",
+      "url": "https://icecast.radiofrance.fr/fbalsace-midfi.mp3",
+      "couleur": "#0277bd"
     }
   ],
   "podcasts": [
@@ -56,6 +86,30 @@
       "chaine": "RTL - Lorànt Deutsch",
       "rss": "https://feeds.audiomeans.fr/feed/971b31f2-42d6-4d41-95ee-1c0554528483.xml",
       "couleur": "#c62828"
+    },
+    {
+      "nom": "La Conversation scientifique",
+      "chaine": "France Culture",
+      "rss": "https://radiofrance-podcast.net/podcast09/rss_13957.xml",
+      "couleur": "#2e7d32"
+    },
+    {
+      "nom": "Affaires sensibles",
+      "chaine": "France Inter",
+      "rss": "https://radiofrance-podcast.net/podcast09/rss_13940.xml",
+      "couleur": "#d84315"
+    },
+    {
+      "nom": "Musicopolis",
+      "chaine": "France Musique",
+      "rss": "A_COMPLETER_RSS_MUSICOPOLIS",
+      "couleur": "#5e35b1"
+    },
+    {
+      "nom": "Le Masque et la Plume",
+      "chaine": "France Inter",
+      "rss": "https://radiofrance-podcast.net/podcast09/rss_14007.xml",
+      "couleur": "#c2185b"
     }
   ]
 }
