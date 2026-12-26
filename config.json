@@ -38,6 +38,12 @@
       "couleur": "#b71c1c"
     },
     {
+      "nom": "RTL",
+      "logo": "logos/rtl.png",
+      "url": "https://streaming.radio.rtl.fr/rtl-1-44-128",
+      "couleur": "#e53935"
+    },
+    {
       "nom": "France Musique - La Baroque",
       "logo": "logos/france-musique-baroque.png",
       "url": "https://icecast.radiofrance.fr/francemusiquebaroque-midfi.mp3",
@@ -110,6 +116,24 @@
       "chaine": "France Inter",
       "rss": "https://radiofrance-podcast.net/podcast09/rss_14007.xml",
       "couleur": "#c2185b"
+    },
+    {
+      "nom": "42e rue",
+      "chaine": "France Musique",
+      "rss": "https://radiofrance-podcast.net/podcast09/podcast_93e9d327-fffe-423c-ad81-d5d257977a25.xml",
+      "couleur": "#8e24aa"
+    },
+    {
+      "nom": "Hondelatte raconte",
+      "chaine": "Europe 1",
+      "rss": "https://feeds.audiomeans.fr/feed/7773697e-dd5d-4650-808b-158712520883.xml",
+      "couleur": "#1976d2"
+    },
+    {
+      "nom": "Les grands dossiers de l'Histoire",
+      "chaine": "Radio Classique - Franck Ferrand",
+      "rss": "https://feeds.audiomeans.fr/feed/1e1146ca-6d5d-4a7c-a1a2-0735872d9b07.xml",
+      "couleur": "#6d4c41"
     }
   ]
 }
